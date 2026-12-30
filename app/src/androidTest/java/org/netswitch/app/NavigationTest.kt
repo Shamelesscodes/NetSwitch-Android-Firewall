@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.netswitch.app.data.PreferenceRules
 import org.netswitch.app.discovery.AndroidAppCatalog
 import org.junit.Rule
@@ -45,17 +45,17 @@ class NavigationTest {
             ui.onNodeWithText(search).performImeAction()
             ui.waitUntil(15000) { ui.onAllNodes(hasContentDescription(wifi)).fetchSemanticsNodes().isNotEmpty() }
             ui.onNodeWithContentDescription(wifi).performScrollTo().performClick()
-            runBlocking {
-                withTimeout(10000) { store.rules.first { it[id].wifi != initial[id].wifi } }
-            }
+            check(runBlocking {
+                withTimeoutOrNull(30000) { store.rules.first { it[id].wifi != initial[id].wifi } }
+            } != null) { "Wi-Fi toggle did not persist for $id" }
             control(R.string.select_all).performScrollTo().performClick()
             control(R.string.edit).performClick()
             control(R.string.deny_all).performClick()
-            runBlocking {
-                withTimeout(10000) {
+            check(runBlocking {
+                withTimeoutOrNull(30000) {
                     PreferenceRules(context).rules.first { !it[id].wifi && !it[id].mobile }
                 }
-            }
+            } != null) { "Bulk denial did not persist for $id" }
         } finally {
             runBlocking { store.update { initial } }
         }

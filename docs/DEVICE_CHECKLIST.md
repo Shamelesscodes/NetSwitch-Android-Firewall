@@ -1,4 +1,4 @@
-# M2 physical-device checklist
+# Firewall physical-device checklist
 
 Use a dedicated Android test device with a separate test profile. Starting NetSwitch can replace a VPN. Record any pre-existing VPN, Private DNS, always-on and lockdown settings. Restore them after testing. Do not test with essential services or sensitive accounts.
 
@@ -6,7 +6,7 @@ Record device, OS/API, build revision, transport, IP families, test time, result
 
 ## Consent and lifecycle
 
-- [ ] On a fresh install check Disabled and an unavailable start switch with no full rules. Partial rules alone must leave it unavailable.
+- [ ] On a fresh install check Disabled and an unavailable start switch with no rules. A single denial enables the start switch.
 - [ ] Select a disposable app with Block both. Reject VPN consent. Confirm Permission required, no new tunnel and working baseline connectivity.
 - [ ] Approve VPN consent and notification access. Confirm Active, the routed count, Android VPN indicator, ongoing notification and Stop action. Check notification denial separately on API 33+.
 - [ ] Disconnect or forget NetSwitch in Android VPN settings. Verify cleanup, normal connectivity and a new consent check on retry. Repeat by switching to a different VPN. Verify NetSwitch never retries by itself.
@@ -15,11 +15,18 @@ Record device, OS/API, build revision, transport, IP families, test time, result
 ## Routing and recovery
 
 - [ ] Establish fresh working connections in YouTube and Instagram. Block both networks for YouTube while Instagram stays allowed. Request unseen videos and refresh uncached content. Verify Instagram still transfers data. Compare against controlled test clients in separate UIDs.
-- [ ] Block multiple apps, leave a third unchanged, then allow one blocked app. Check all three using fresh requests after each change. Check Partial rules bypass the VPN.
+- [ ] Block multiple apps, leave a third unchanged, then allow one blocked app. Check all three using fresh requests after each change.
 - [ ] Rapidly alternate rules and bulk changes during traffic. Verify final membership and a single tunnel. Check latency and continuity for unselected apps.
-- [ ] Unblock or uninstall the last eligible app. Confirm Disabled, no TUN, no catch-all routing and normal connectivity. Test mixed missing and eligible apps, package replacement, hidden packages and shared UIDs. Verify skipped counts.
+- [ ] Uninstall the last eligible app and verify Waiting with no TUN or catch-all routing. Remove all saved denials and confirm Disabled. Test mixed missing and eligible apps, package replacement, hidden packages and shared UIDs. Verify skipped counts.
 - [ ] Measure fresh IPv4 and IPv6 TCP connections and UDP request/reply against controlled endpoints. Confirm DNS using new unique names, both with ordinary and Private DNS. Test QUIC/HTTP3 with confirmed protocol negotiation, including fallback to TCP. Check LAN addresses separately.
 - [ ] Start long-lived TCP, UDP and QUIC transfers before enabling. Record when previously opened flows stop or resume, including during handovers. Distinguish buffered media, cached DNS, reused sockets and retry backoff from new traffic. Repeat through Wi-Fi/cellular transitions.
 - [ ] Compare idle and busy CPU, wakeups and memory. Check both emulator and device logs for errors without recording packet contents. Do not infer packet delivery from the VPN indicator alone.
 
-M2 has no kill switch. Service loss, replacement and revocation may restore ordinary networking. Existing connections may outlive a rule change. No fixed enforcement or recovery deadline is promised.
+## M3 default-network transitions
+
+- [ ] Set up test clients for all four rule combinations. Check fresh requests on Wi-Fi only and cellular only. Compare routed packages and Home labels before and after each transition.
+- [ ] Keep both radios enabled and move the default between Wi-Fi and cellular. Include a captive or unvalidated Wi-Fi network if available. Confirm the default drives the policy even when the secondary network remains connected.
+- [ ] Enable airplane mode with both radios unavailable. Restore Wi-Fi while airplane mode remains on, then recover cellular. Observe offline fallback, Wait with no tunnel when appropriate, and automatic restart without a new start request. Try Ethernet or USB networking and verify the both-denied fallback.
+- [ ] Bind a test app to an available secondary network and record the resulting traffic. Send traffic continuously across handovers, including open TCP, UDP and QUIC sessions. Measure any allowed packets and excess blocking during callback delivery, debounce and replacement.
+
+Service loss, replacement and revocation may restore ordinary networking. Existing connections may outlive a rule change.

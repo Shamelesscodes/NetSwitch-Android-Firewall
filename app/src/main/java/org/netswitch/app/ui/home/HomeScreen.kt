@@ -14,17 +14,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.netswitch.app.R
 import org.netswitch.app.discovery.AppIcons
+import org.netswitch.app.network.DefaultNetworkMonitor
+import org.netswitch.app.network.DefaultTransport
 import org.netswitch.app.vpn.FirewallRuntime
 
 @Composable
 internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
     val firewall by FirewallRuntime.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current.applicationContext
+    val network = remember(context) { DefaultNetworkMonitor.get(context) }
+    val transport by network.transport.collectAsStateWithLifecycle()
     val state by model.uiState.collectAsStateWithLifecycle()
     val input by model.controls.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
@@ -37,7 +43,12 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
             Text(
-                stringResource(R.string.summary),
+                stringResource(when (transport) {
+                    DefaultTransport.Wifi -> R.string.network_wifi
+                    DefaultTransport.Cellular -> R.string.network_cellular
+                    DefaultTransport.Offline -> R.string.network_offline
+                    DefaultTransport.Other -> R.string.network_other
+                }),
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.labelLarge,
             )
@@ -62,7 +73,7 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
                     }
                 }
                 if (input.detailsVisible) Text(stringResource(R.string.details))
-                FirewallControl(firewall, state.rules.fullyBlocked.isNotEmpty(), !state.failed && !state.loading)
+                FirewallControl(firewall, state.rules.hasDenials, !state.failed && !state.loading)
                 OutlinedTextField(
                     value = query,
                     onValueChange = {
@@ -108,7 +119,8 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
             }
             items(state.apps, key = { "app:" + it.packageName }) { app ->
                 val id = app.packageName
-                AppRow(app, icons, state.rules[id], id in firewall.routed, id in state.selected,
+                val rule = state.rules[id]
+                AppRow(app, icons, rule, id in firewall.routed, rule.isDeniedOn(transport), id in state.selected,
                     onSelect = { model.select(id) },
                     onWifi = { model.change(setOf(id), wifi = it) },
                     onMobile = { model.change(setOf(id), mobile = it) })

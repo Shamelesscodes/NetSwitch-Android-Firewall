@@ -8,7 +8,7 @@ Run from the project root with the SDK and JDK configured as in the README.
 .\gradlew.bat build lintDebug lintRelease test
 ```
 
-The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. FirewallTest checks dual-denial semantics, zero successful additions, disappearing packages, replacement ordering, transient emptiness, burst changes, cancellation and failure cleanup using fake builders. RuleListTest covers sorting, filters, search and bulk changes across 750 IDs. HomeViewModelTest uses a reactive fake catalog and store to cover incremental app changes, errors, retry, selection and rule updates. ThemeViewModelTest covers the system default and overrides. Gradle exposes the debug JVM test task only.
+The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. FirewallTest checks the empty guard, serialized replacement, burst changes, cancellation and simulated cellular, Wi-Fi and offline transitions. DefaultTransportTest covers effective denials and capability classification. RuleListTest covers sorting, filters, search and bulk changes across 750 IDs. HomeViewModelTest uses a fake catalog and store to cover app changes, errors, retry and edits. ThemeViewModelTest covers the system default and overrides. Gradle exposes the debug JVM test task only.
 
 With a disposable emulator running, execute the connected Compose tests. Gradle installs the app and test APKs and may uninstall them afterward.
 
@@ -18,7 +18,7 @@ With a disposable emulator running, execute the connected Compose tests. Gradle 
 
 DiscardTunnelTest exercises wakeup, repeated close and unexpected disconnect using Android pipe descriptors. NavigationTest exercises all tabs, reselection, Back, Home state retention, theme changes and activity recreation. Its rule test needs a visible app other than NetSwitch. It searches a real package ID, changes Wi-Fi and applies a bulk rule, reads back DataStore and restores the original rules. Inspect `app/build/reports/androidTests/connected`. Check actual colors, contrast and accessibility separately.
 
-Inspect the packaged manifest too. AndroidX may contribute an app-specific signature permission. Expect foreground service, systemExempted and notification permissions. BIND_VPN_SERVICE protects the service. Verify no internet, exact-alarm or broad package inventory permission is present.
+Inspect the packaged manifest too. Expect network state, foreground service, systemExempted and notification permissions, plus an AndroidX app-specific signature permission. BIND_VPN_SERVICE protects the service. Verify no internet, exact-alarm or broad package inventory permission is present.
 
 ```powershell
 & "$env:ANDROID_HOME\build-tools\36.0.0\aapt.exe" dump permissions app/build/outputs/apk/debug/app-debug.apk
@@ -28,7 +28,7 @@ Inspect the packaged manifest too. AndroidX may contribute an app-specific signa
 
 Use a disposable emulator or a designated test device. Record API level and whether the target was virtual or physical.
 
-1. Launch NetSwitch and check that the switch is disabled before any full rule. Expect no permission prompt until a start request.
+1. Launch NetSwitch and check that the switch is disabled before any saved denial. Expect no permission prompt until a start request.
 2. Tap “How it works” and check the explanation. Rotate with details open and verify the state survives. Tap “Hide details” and confirm it collapses.
 3. Open Profiles, then Settings. Tap Settings again. Verify Back returns directly to Home. Check that Profiles displays an empty state.
 4. Verify System default follows the device. Switch to Light and Dark and check contrast, including the system bars. Rotate and switch tabs. A fresh process should default to the device setting.

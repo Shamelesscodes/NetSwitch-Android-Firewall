@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
-enum class Phase { Disabled, PermissionRequired, Starting, Active, Reconfiguring, Stopping, Error }
+enum class Phase { Disabled, PermissionRequired, Starting, Active, Waiting, Reconfiguring, Stopping, Error }
 
 data class FirewallState(
     val phase: Phase = Phase.Disabled,
@@ -17,18 +17,21 @@ data class FirewallState(
 )
 
 data class Identity(val uid: Int, val updated: Long)
-data class Plan(val requested: Set<String>, val eligible: Map<String, Identity>)
+data class Plan(
+    val requested: Set<String>,
+    val eligible: Map<String, Identity>,
+    val keepWatching: Boolean = false,
+)
 
 interface TunnelBuilder {
     fun add(id: String, identity: Identity): Boolean
     fun establish(): Closeable
 }
 
-// Do not tear down the entire service for a transient empty set during a burst.
-// Nonempty changes are forwarded immediately, including the initial plan.
+// Coalesce short handovers and edits, including a transient empty eligible set.
 @OptIn(FlowPreview::class)
 internal fun Flow<Plan>.settledPlans(): Flow<Plan> =
-    distinctUntilChanged().debounce { if (it.eligible.isEmpty()) 150L else 0L }.distinctUntilChanged()
+    distinctUntilChanged().debounce(150L).distinctUntilChanged()
 
 // A single collector owns all replacements. Conflate only pending work, never interrupt
 // a descriptor handoff when a newer rule arrives.
@@ -39,23 +42,40 @@ internal suspend fun runFirewall(
     stopping: suspend () -> Unit,
 ): FirewallState {
     var tunnel: Closeable? = null
+    var installed = emptyMap<String, Identity>()
     var current = FirewallState(Phase.Starting)
     try {
         plans.settledPlans().conflate().first { plan ->
+            if (tunnel != null && installed == plan.eligible) {
+                val next = current.copy(skipped = plan.requested - current.routed)
+                if (next != current) publish(next)
+                current = next
+                return@first false
+            }
             if (tunnel != null) publish(current.copy(phase = Phase.Reconfiguring))
-            val next = builder()
+            val next = if (plan.eligible.isEmpty()) null else builder()
             val added = plan.requested.filterTo(mutableSetOf()) { id ->
                 val identity = plan.eligible[id] ?: return@filterTo false
-                next.add(id, identity)
+                next?.add(id, identity) == true
             }
             // Android includes EVERY application if no addAllowedApplication succeeded.
             if (added.isEmpty()) {
-                current = FirewallState(skipped = plan.requested)
-                true
+                if (!plan.keepWatching) {
+                    current = FirewallState(skipped = plan.requested)
+                    return@first true
+                }
+                tunnel?.close()
+                tunnel = null
+                installed = emptyMap()
+                val waiting = FirewallState(Phase.Waiting, skipped = plan.requested)
+                if (waiting != current) publish(waiting)
+                current = waiting
+                false
             } else {
                 val previous = tunnel
-                tunnel = next.establish()
+                tunnel = checkNotNull(next).establish()
                 previous?.close()
+                installed = plan.eligible.filterKeys(added::contains)
                 current = FirewallState(Phase.Active, added, plan.requested - added)
                 publish(current)
                 false

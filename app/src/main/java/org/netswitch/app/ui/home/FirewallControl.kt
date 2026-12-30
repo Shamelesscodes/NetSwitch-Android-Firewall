@@ -41,7 +41,7 @@ internal fun FirewallControl(status: FirewallState, hasBlocks: Boolean, ready: B
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) start() else FirewallRuntime.permissionRequired()
     }
-    val running = status.phase == Phase.Active || status.phase == Phase.Reconfiguring
+    val running = status.phase == Phase.Active || status.phase == Phase.Reconfiguring || status.phase == Phase.Waiting
     val idle = status.phase != Phase.Starting && status.phase != Phase.Stopping
     val message = if (!running && ready && !hasBlocks && idle) {
         stringResource(R.string.vpn_empty)

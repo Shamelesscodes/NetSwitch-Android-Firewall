@@ -31,6 +31,7 @@ internal fun AppRow(
     icons: AppIcons,
     rule: AppRule,
     routed: Boolean,
+    deniedByCurrentRule: Boolean,
     selected: Boolean,
     onSelect: () -> Unit,
     onWifi: (Boolean) -> Unit,
@@ -40,7 +41,12 @@ internal fun AppRow(
     val status = when (rule.access) {
         Access.Allowed -> R.string.allowed
         Access.Partial -> R.string.partial
-        Access.Blocked -> if (routed) R.string.blocked else R.string.vpn_saved
+        Access.Blocked -> R.string.blocked
+    }
+    val effective = when {
+        routed -> R.string.vpn_routed
+        deniedByCurrentRule -> R.string.vpn_saved
+        else -> R.string.vpn_bypass
     }
     Column(Modifier.padding(vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -56,12 +62,12 @@ internal fun AppRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val labels = listOfNotNull(
                     stringResource(status),
-                    if (routed) stringResource(R.string.vpn_routed) else null,
+                    stringResource(effective),
                     if (app.system) stringResource(R.string.system) else null,
                     if (app.sharedUid) stringResource(R.string.shared_uid) else null,
                 )
                 Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelMedium,
-                    color = if (rule.access == Access.Blocked) MaterialTheme.colorScheme.error
+                    color = if (routed) MaterialTheme.colorScheme.error
                         else MaterialTheme.colorScheme.primary)
             }
             Checkbox(selected, { onSelect() }, Modifier.semanticsLabel(stringResource(R.string.select_app, app.label)))

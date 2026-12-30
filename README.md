@@ -2,14 +2,14 @@
 
 NetSwitch is a no-root Android firewall. A local VPN drops packets from selected apps on the device. Other apps use the normal network. There is no remote VPN endpoint, forwarding engine, HTTPS inspection, account, telemetry or app internet permission.
 
-## Using M2
+## Using M3
 
-1. Search visible apps by label or package name. Turn both switches off for an app, or select multiple apps and choose **Edit rules → Block both**.
+1. Search visible apps by label or package name. Turn off Wi-Fi, mobile data or both for an app. To edit several apps, select them and choose **Edit rules**.
 2. Turn on **Local firewall**. Starting may replace another VPN in the current Android profile. Accept the Android VPN prompt. Notification access makes the ongoing Stop action visible.
-3. Check the Active count and each **In VPN** label. Blocked filters describe saved rules. A block rule alone does not confirm routing. Missing and shared-UID packages are skipped.
-4. Turn either switch back on to remove an app from the tunnel. Stop with the main switch or notification. Removing the last eligible rule stops the service. A new start requires user action.
+3. Check the default network and each app’s routing label. **Currently blocked** means the app is routed into the discard tunnel. Filters describe saved rules. Missing and shared-UID packages are skipped.
+4. Stop with the main switch or notification. If the current network has no eligible blocks, NetSwitch waits without a tunnel and resumes automatically when a rule matches. Removing the last saved denial stops the service.
 
-**Only full blocks apply in M2.** A Partial selection is saved but allows traffic on all networks until M3. A full block covers Wi-Fi, mobile and local IP destinations. Existing sockets, DNS caches and application retries can delay visible changes. Service loss can restore connectivity. Always-on and lockdown are unsupported.
+Rules follow Android’s default network for NetSwitch, even when both Wi-Fi and cellular are available. During offline periods or on an unsupported or unknown transport, only rules that block both apply. Selected apps enter a UID-wide discard tunnel that also covers local IP destinations. Apps explicitly using another network may see different results from their saved preference for that transport. Traffic may pass during handover before routes update. Always-on and lockdown are unsupported.
 
 Rules persist locally by package ID, including across reinstallation. Home excludes NetSwitch and can only list [visible packages](docs/ARCHITECTURE.md#package-visibility-and-distribution). Android controls consent and notification visibility. Profiles is a placeholder. Settings changes the session theme.
 

@@ -11,18 +11,24 @@
     <string name="light">Light</string>
     <string name="dark">Dark</string>
     <string name="status">Local firewall</string>
-    <string name="summary">Turn both switches off to block. Partial rules aren’t enforced.</string>
+    <string name="network_wifi">Default network · Wi-Fi</string>
+    <string name="network_cellular">Default network · Mobile data</string>
+    <string name="network_offline">No default network · Both-network blocks only</string>
+    <string name="network_other">Other or unknown network · Both-network blocks only</string>
     <string name="vpn_disabled">Disabled</string>
-    <string name="vpn_empty">Disabled · Block both networks for an app first</string>
+    <string name="vpn_empty">Disabled · Add an app block rule first</string>
     <string name="vpn_missing">Disabled · No eligible apps. Check missing or shared UID apps.</string>
     <string name="vpn_permission">VPN permission required · Tap to retry</string>
     <string name="vpn_starting">Starting…</string>
     <string name="vpn_active">Active · Routed %1$d · Skipped %2$d</string>
+    <string name="vpn_waiting">On · Waiting for a matching block rule</string>
+    <string name="vpn_waiting_skipped">On · Matching apps are missing or share a UID</string>
     <string name="vpn_changing">Reconfiguring…</string>
     <string name="vpn_stopping">Stopping…</string>
     <string name="vpn_error">Error · Firewall stopped. Tap to retry.</string>
-    <string name="vpn_routed">In VPN</string>
-    <string name="vpn_saved">Block rule only</string>
+    <string name="vpn_routed">Currently blocked</string>
+    <string name="vpn_saved">Block rule pending</string>
+    <string name="vpn_bypass">Outside firewall</string>
     <string name="stop">Stop</string>
     <string name="search">Search apps or packages</string>
     <string name="all">All</string>
@@ -55,5 +61,5 @@
     <string name="dismiss">Dismiss</string>
     <string name="show_details">How it works</string>
     <string name="hide_details">Hide details</string>
-    <string name="details">Turn both switches off to block an app on every network, including local addresses. NetSwitch discards its traffic on this device. Starting replaces any current VPN. Shared UIDs and missing apps are skipped. Removing the last block stops the firewall.</string>
+    <string name="details">NetSwitch selects rules using the default network. A selected app’s traffic is dropped, including local IP traffic. Apps using a different network can behave differently. Starting replaces an existing VPN. Shared UIDs and missing apps are skipped.</string>
 </resources>

@@ -1,5 +1,15 @@
 # Progress
 
+## M3 complete · 2026-12-30
+
+The Wi-Fi and mobile denials apply independently to Android’s default network for the NetSwitch UID. Unknown, unsupported and offline states retain only both-network denials. The foreground session waits without a tunnel when no saved rule can be routed. Home shows the current default and actual routed membership.
+
+- `build lintDebug lintRelease test` passed. Debug and unsigned release APKs assembled. All 20 JVM tests passed. Lint reported zero errors and ten version notices per variant. APK inspection confirmed ACCESS_NETWORK_STATE and the existing foreground and notification permissions.
+- All five connected Android tests passed on rerun. The initial run encountered an emulator System UI hang and a saved-rule test timeout. The test now allows up to 30 seconds for storage and names the edit if it times out.
+- On the API 36.1 emulator, two disposable apps used opposite partial rules. Android diagnostics assigned only the Wi-Fi-denied UID on Wi-Fi and only the mobile-denied UID after Wi-Fi was disabled. With airplane mode on and both transports unavailable, the VPN disappeared and Home showed Waiting. Restoring Wi-Fi while airplane mode remained enabled reinstated only the Wi-Fi-denied UID. Repeated diagnostics showed the same VPN network ID on steady Wi-Fi and cellular. These checks inspected routing and UI state.
+- The first emulator run exposed repeated replacements when VPN-related callbacks were interpreted directly as transport changes. Reading the current default after callbacks return resolved the repeated replacements in the retest.
+- Physical radio handovers, secondary-network binding and packet delivery during a transition require device testing. Default-network selection does not guarantee strict per-interface filtering or a leak-free handover. See the [physical-device checklist](DEVICE_CHECKLIST.md).
+
 ## M2 complete · 2026-12-30
 
 Added explicit VPN consent, foreground service and stop notification, dual-stack per-app discard routing, live membership and skipped counts, package reconciliation and serialized tunnel replacement. Only full rules are enforced. The old global preference is ignored. A session never starts automatically from stored rules.

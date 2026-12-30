@@ -7,13 +7,13 @@ import java.io.Closeable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlin.coroutines.CoroutineContext
 import org.netswitch.app.data.PreferenceRules
 import org.netswitch.app.discovery.AndroidAppCatalog
 import org.netswitch.app.firewall.Identity
 import org.netswitch.app.firewall.Plan
 import org.netswitch.app.firewall.TunnelBuilder
+import org.netswitch.app.network.DefaultNetworkMonitor
 
 @Suppress("DEPRECATION")
 private fun VpnService.identity(id: String): Identity? {
@@ -31,11 +31,13 @@ private fun VpnService.identity(id: String): Identity? {
 }
 
 internal fun VpnService.routePlans() = combine(
-    PreferenceRules(this).rules.map { it.fullyBlocked }.distinctUntilChanged(),
+    combine(PreferenceRules(this).rules, DefaultNetworkMonitor.get(this).transport) { rules, transport ->
+        rules.deniedOn(transport) to rules.hasDenials
+    }.distinctUntilChanged(),
     AndroidAppCatalog(this).packageChanges,
-) { ids, _ ->
+) { (ids, hasRules), _ ->
     val eligible = ids.mapNotNull { id -> identity(id)?.let { id to it } }.toMap()
-    Plan(ids, eligible)
+    Plan(ids, eligible, keepWatching = hasRules)
 }
 
 internal class VpnRoutes(

@@ -6,6 +6,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -14,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 import org.netswitch.app.rules.Rules
+import org.netswitch.app.network.DefaultTransport
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FirewallTest {
@@ -59,7 +62,7 @@ class FirewallTest {
     @Test fun reportsActualMembershipAndClosesLastTunnel() = runTest {
         val task = launch { run() }
         plans.send(plan("a", "b", "removed"))
-        runCurrent()
+        advanceTimeBy(151)
         assertEquals(setOf("a", "b"), states.single().routed)
         assertEquals(setOf("removed"), states.single().skipped)
         plans.send(plan())
@@ -72,7 +75,7 @@ class FirewallTest {
     @Test fun transientEmptySetDoesNotStrandTheNextBlock() = runTest {
         val task = launch { run() }
         plans.send(plan("a"))
-        runCurrent()
+        advanceTimeBy(151)
         plans.send(plan())
         advanceTimeBy(50)
         plans.send(plan("b"))
@@ -85,11 +88,11 @@ class FirewallTest {
     @Test fun replacesBeforeClosingAndCancelsExactlyOnce() = runTest {
         val task = launch { run() }
         plans.send(plan("a"))
-        runCurrent()
+        advanceTimeBy(151)
         plans.send(plan("a"))
-        runCurrent()
+        advanceTimeBy(151)
         plans.send(plan("b"))
-        runCurrent()
+        advanceTimeBy(151)
         task.cancelAndJoin()
         assertEquals(listOf("open a", "open b", "close a", "close b"), events)
         assertEquals(listOf(Phase.Active, Phase.Reconfiguring, Phase.Active), states.map { it.phase })
@@ -98,7 +101,7 @@ class FirewallTest {
     @Test fun burstConvergesOnLatestRuleWithoutLeakingSessions() = runTest {
         val task = launch { run() }
         repeat(100) { plans.send(plan("app$it")) }
-        runCurrent()
+        advanceTimeBy(151)
         assertEquals(setOf("app99"), states.last().routed)
         task.cancelAndJoin()
         assertEquals(events.count { it.startsWith("open") }, events.count { it.startsWith("close") })
@@ -110,11 +113,64 @@ class FirewallTest {
             try { run() } catch (e: IOException) { failure = e }
         }
         plans.send(plan("a"))
-        runCurrent()
+        advanceTimeBy(151)
         plans.send(plan("failure"))
-        runCurrent()
+        advanceTimeBy(151)
         assertTrue(task.isCompleted)
         assertNotNull(failure)
         assertEquals(listOf("open a", "open failure", "close a"), events)
+    }
+
+    @Test fun wifiOnlyDenialWaitsOnCellularAndRecoversAfterOffline() = runTest {
+        val transport = MutableStateFlow(DefaultTransport.Cellular)
+        val rules = Rules(wifiDenied = setOf("app"))
+        val routePlans = transport.map { network ->
+            val denied = rules.deniedOn(network)
+            Plan(denied, denied.associateWith { identity }, keepWatching = rules.hasDenials)
+        }
+        val task = launch { runFirewall(routePlans, ::builder, { states += it }, {}) }
+        advanceTimeBy(151)
+        assertEquals(Phase.Waiting, states.last().phase)
+        transport.value = DefaultTransport.Wifi
+        advanceTimeBy(151)
+        assertEquals(setOf("app"), states.last().routed)
+
+        transport.value = DefaultTransport.Offline
+        advanceTimeBy(50)
+        transport.value = DefaultTransport.Wifi
+        advanceTimeBy(151)
+        assertEquals(listOf("open app"), events)
+
+        transport.value = DefaultTransport.Offline
+        advanceTimeBy(151)
+        assertEquals(Phase.Waiting, states.last().phase)
+        assertEquals(listOf("open app", "close app"), events)
+        transport.value = DefaultTransport.Wifi
+        advanceTimeBy(151)
+        assertEquals(Phase.Active, states.last().phase)
+        task.cancelAndJoin()
+        assertEquals(listOf("open app", "close app", "open app", "close app"), events)
+    }
+
+    @Test fun cellularToWifiReplacesOnlyWhenMembershipChanges() = runTest {
+        val transport = MutableStateFlow(DefaultTransport.Cellular)
+        val rules = Rules(wifiDenied = setOf("both"), mobileDenied = setOf("both", "cell"))
+        val routePlans = transport.map { network ->
+            val denied = rules.deniedOn(network)
+            Plan(denied, denied.associateWith { identity }, keepWatching = rules.hasDenials)
+        }
+        val task = launch { runFirewall(routePlans, ::builder, { states += it }, {}) }
+        advanceTimeBy(151)
+        assertEquals(setOf("both", "cell"), states.last().routed)
+        transport.value = DefaultTransport.Wifi
+        advanceTimeBy(151)
+        assertEquals(setOf("both"), states.last().routed)
+        transport.value = DefaultTransport.Offline
+        advanceTimeBy(151)
+        transport.value = DefaultTransport.Other
+        advanceTimeBy(151)
+        assertEquals(listOf("open both, cell", "open both", "close both, cell"), events)
+        task.cancelAndJoin()
+        assertEquals("close both", events.last())
     }
 }

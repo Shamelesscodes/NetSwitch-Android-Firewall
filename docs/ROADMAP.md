@@ -5,7 +5,7 @@
 | M0 | Version catalog, reproducible Android build, Home, Profiles and Settings navigation, theme controls, documented design, JVM and connected tests |
 | M1 | Discover visible packages, search, filter and edit local Wi-Fi and mobile preferences individually or in bulk |
 | M2 | Consent, foreground local VPN, dual-stack discard routing for full rules, serialized replacement and safe stop on empty selection |
-| M3 | Apply network-specific rules on ConnectivityManager changes |
+| M3 | Apply Wi-Fi and mobile rules on default-network changes and keep enabled sessions waiting when no rule matches |
 | M4 | Harden rule restoration and handle process, package and service lifecycle changes |
 | M5 | Scheduling, profiles and Quick Settings controls |
 | M6 | Accessibility, layout, copy and interaction polish |
