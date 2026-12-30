@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">NetSwitch</string>
+    <string name="status">Firewall off</string>
+    <string name="summary">NetSwitch isn’t blocking any apps. Internet controls are still in development.</string>
+    <string name="show_details">How will it work?</string>
+    <string name="hide_details">Hide details</string>
+    <string name="details">You’ll choose which apps to block. A local VPN will discard their traffic on this device. Other apps will keep using your regular connection.</string>
+</resources>
