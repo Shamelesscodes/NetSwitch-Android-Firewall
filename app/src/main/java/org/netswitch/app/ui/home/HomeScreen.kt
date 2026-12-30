@@ -21,13 +21,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.netswitch.app.R
 import org.netswitch.app.discovery.AppIcons
+import org.netswitch.app.firewall.FirewallState
+import org.netswitch.app.firewall.Phase
 import org.netswitch.app.network.DefaultNetworkMonitor
 import org.netswitch.app.network.DefaultTransport
 import org.netswitch.app.vpn.FirewallRuntime
 
 @Composable
-internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
-    val firewall by FirewallRuntime.state.collectAsStateWithLifecycle()
+internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested: Boolean) {
+    val live by FirewallRuntime.state.collectAsStateWithLifecycle()
+    val firewall = if (live.phase == Phase.Disabled && sessionRequested) {
+        FirewallState(Phase.Interrupted)
+    } else live
     val context = LocalContext.current.applicationContext
     val network = remember(context) { DefaultNetworkMonitor.get(context) }
     val transport by network.transport.collectAsStateWithLifecycle()

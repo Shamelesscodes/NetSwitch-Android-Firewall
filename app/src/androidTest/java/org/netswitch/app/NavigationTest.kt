@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.netswitch.app.data.PreferenceRules
+import org.netswitch.app.data.ThemeMode
+import org.netswitch.app.data.UserPreferences
 import org.netswitch.app.discovery.AndroidAppCatalog
 import org.junit.Rule
 import org.junit.Test
@@ -81,10 +84,35 @@ class NavigationTest {
         control(R.string.dark).performScrollTo().performClick()
         ui.activityRule.scenario.recreate()
         control(R.string.settings).assertIsSelected()
-        control(R.string.dark).assertIsSelected()
-        control(R.string.light).performScrollTo().performClick().assertIsSelected()
-        control(R.string.system_default).performScrollTo().performClick().assertIsSelected()
+        waitForTheme(R.string.dark)
+        control(R.string.light).performScrollTo().performClick()
+        waitForTheme(R.string.light)
+        control(R.string.system_default).performScrollTo().performClick()
+        waitForTheme(R.string.system_default)
+        val settings = UserPreferences(ui.activity.applicationContext)
+        check(runBlocking { settings.settings.first().theme } == ThemeMode.System)
         control(R.string.home).performClick()
         ui.onNodeWithText(ui.activity.getString(R.string.status)).assertIsDisplayed()
+    }
+
+    @Test
+    fun savedSessionRequestDoesNotShowActiveWithoutService() {
+        val preferences = UserPreferences(ui.activity.applicationContext)
+        val previous = runBlocking { preferences.settings.first().sessionRequested }
+        try {
+            runBlocking { preferences.setSessionRequested(true) }
+            ui.activityRule.scenario.recreate()
+            val label = ui.activity.getString(R.string.vpn_interrupted)
+            ui.waitUntil(15000) { ui.onAllNodes(hasText(label)).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText(label).assertIsDisplayed()
+        } finally {
+            runBlocking { preferences.setSessionRequested(previous) }
+        }
+    }
+
+    private fun waitForTheme(label: Int) {
+        val text = ui.activity.getString(label)
+        ui.waitUntil(15000) { ui.onAllNodes(hasText(text) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        control(label).assertIsSelected()
     }
 }

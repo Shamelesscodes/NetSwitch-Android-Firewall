@@ -9,19 +9,29 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.netswitch.app.R
 import org.netswitch.app.ui.ScreenContent
-import org.netswitch.app.ui.theme.ThemeMode
+import org.netswitch.app.data.ThemeMode
+import org.netswitch.app.data.UserSettings
 
 @Composable
-internal fun SettingsScreen(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+internal fun SettingsScreen(
+    settings: UserSettings,
+    onSelect: (ThemeMode) -> Unit,
+    onRestore: (Boolean) -> Unit,
+    failed: Boolean,
+) {
     ScreenContent(R.string.settings) {
         Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge)
         Column(Modifier.selectableGroup()) {
@@ -33,14 +43,26 @@ internal fun SettingsScreen(mode: ThemeMode, onSelect: (ThemeMode) -> Unit) {
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .selectable(mode == option, role = Role.RadioButton) { onSelect(option) },
+                        .selectable(settings.theme == option, role = Role.RadioButton) { onSelect(option) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = mode == option, onClick = null)
+                    RadioButton(selected = settings.theme == option, onClick = null)
                     Text(stringResource(label), Modifier.padding(start = 16.dp))
                 }
             }
         }
-        Text(stringResource(R.string.theme_hint), style = MaterialTheme.typography.bodyMedium)
+        val restoreLabel = stringResource(R.string.restore_boot)
+        ListItem(
+            headlineContent = { Text(restoreLabel) },
+            supportingContent = { Text(stringResource(R.string.restore_boot_hint)) },
+            trailingContent = {
+                Switch(
+                    checked = settings.restoreOnBoot,
+                    onCheckedChange = onRestore,
+                    modifier = Modifier.semantics { contentDescription = restoreLabel },
+                )
+            },
+        )
+        if (failed) Text(stringResource(R.string.settings_error), color = MaterialTheme.colorScheme.error)
     }
 }

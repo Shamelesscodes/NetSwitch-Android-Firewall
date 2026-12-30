@@ -1,6 +1,6 @@
 # Architecture
 
-## M3 runtime
+## M4 runtime
 
 One Android application module. MainActivity applies the selected palette and system bar contrast. It observes ThemeViewModel using lifecycle-aware StateFlow collection. The activity owns the theme selection so changing destinations preserves it. System default follows the device. Explicit Light and Dark choices last for the session.
 
@@ -38,13 +38,21 @@ Under `org.netswitch.app`, `ui` contains shared layout, `navigation`, `theme`, `
 
 ## Local VPN lifecycle
 
-The user starts from Home with at least one saved denial. FirewallControl checks consent, handles Activity Result consent and requests notification access on Android 13+. Denial of VPN consent leaves Permission required. Notification denial can hide the drawer entry. FirewallRuntime checks consent again before requesting the foreground service. A saved preference never starts the VPN. [Android VPN developer guide](https://developer.android.com/develop/connectivity/vpn)
+The user starts from Home with at least one saved denial. FirewallControl checks consent, handles Activity Result consent and requests notification access on Android 13+. Denial leaves the firewall inactive. Notification denial can hide the drawer entry. The service checks permission again at start and uses Android revocation events to tear down its tunnel. [Android VPN developer guide](https://developer.android.com/develop/connectivity/vpn)
 
-FirewallService is protected by BIND_VPN_SERVICE and runs in the UI process. It posts a low-importance ongoing notification with an immutable Stop action and starts a single cancellable worker. It uses START_NOT_STICKY and opts out of always-on mode. Foreground startup, routing and reader failures are surfaced. No automatic restart or boot receiver exists.
+FirewallService is protected by BIND_VPN_SERVICE and runs in the UI process. It posts an ongoing notification that opens Home and provides Stop. A single worker owns routing and closes the tunnel during teardown. The process-local state reports live membership. DataStore separately stores the theme, reboot opt-in and a session request. A session request is intent to run. It never marks a tunnel active.
+
+- **Process loss** — Android may recreate a started service through START_STICKY. A null restart intent requires a recorded session request and valid consent. Home can show Interrupted if the process comes back without a service. Force-stop, Android’s user-initiated app stop and device policy can prevent restoration.
+- **After reboot** — A non-exported BOOT_COMPLETED receiver attempts restoration after unlock when opt-in and prior session intent are both present. It checks VPN authorization before requesting a foreground start. The service rechecks settings and permission. Delivery and background start exemptions vary with OS, battery restrictions and device policy. There are no direct-boot rules, periodic retries or battery exemptions. [Foreground service launch restrictions](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)
+- **Stop and recovery** — UI and notification stop, revocation, terminal routing errors and removal of all saved denials end the session and clear the restart request. Saved rules remain. An explicit retry builds a new session. A late worker from a destroyed service cannot publish a new status.
+- **VPN conflicts** — Home observes VPN networks visible to its UID while idle. When Android exposes one, Home warns that starting may replace it. Android’s consent check arbitrates VPN ownership. Automatic recovery never asks for consent, and a running session stops on revocation or when another visible VPN appears and consent has been lost. VPNs outside the current profile or hidden from the UID may be indistinguishable from missing consent.
+
+NetSwitch opts out of Android Always-on VPN on API 27 and later. Android 8.0 can ignore that metadata. Starts outside NetSwitch’s supported entry points have no Always-on behavior. Lockdown blocks traffic outside the VPN, including the unselected apps that selective routing leaves on the regular network. The app does not enable lockdown. [VpnService Always-on support](https://developer.android.com/reference/android/net/VpnService)
 
 | State | Meaning |
 | --- | --- |
 | Disabled | No session, including after the last saved denial is cleared |
+| Interrupted | Prior session intent exists but there is no live VPN session |
 | Permission required | Consent requested, denied or revoked |
 | Starting | Foreground start requested or first tunnel being constructed |
 | Active | A non-null descriptor and discard reader were created. Membership is the successful package set |
@@ -60,7 +68,7 @@ FirewallService is protected by BIND_VPN_SERVICE and runs in the UI process. It 
 3. Call [addAllowedApplication](https://developer.android.com/reference/android/net/VpnService.Builder#addAllowedApplication(java.lang.String)) only for eligible blocked packages whose identity still matches. **Never establish with zero successful additions.** The controller stops and the Android adapter independently checks the count. An empty Android allowlist would include every app.
 4. Establish the replacement before closing the old descriptor. Android switches routing at establishment. One collector serializes transitions and conflates pending plans. A generation check rejects callbacks from retired readers. A failed replacement tears down the old session to avoid leaving stale restrictions.
 5. A dedicated reader waits indefinitely in poll on the TUN and a shutdown pipe. Each read reuses one buffer. No packets are parsed, persisted, logged or forwarded. Closing the pipe writer wakes the reader. The worker joins it and closes the descriptors off the main thread.
-6. An empty effective eligible set closes the tunnel. The foreground service continues monitoring if any denials remain saved. UI stop, notification stop, revocation, reader failure and removal of all saved denials end the session and remove its notification. M4 will address broader recovery.
+6. An empty effective eligible set closes the tunnel. The foreground service continues monitoring if any denials remain saved. Android package events trigger fresh UID lookups, so installed apps can rejoin their saved rules and removed apps leave routing. Rules follow package IDs across reinstalls.
 
 ## Default network policy
 

@@ -13,14 +13,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.netswitch.app.R
 import org.netswitch.app.firewall.FirewallState
 import org.netswitch.app.firewall.Phase
 import org.netswitch.app.vpn.FirewallRuntime
 import org.netswitch.app.vpn.description
+import org.netswitch.app.vpn.visibleVpnNetworks
 
 @Composable
 internal fun FirewallControl(status: FirewallState, hasBlocks: Boolean, ready: Boolean) {
@@ -43,20 +47,28 @@ internal fun FirewallControl(status: FirewallState, hasBlocks: Boolean, ready: B
     }
     val running = status.phase == Phase.Active || status.phase == Phase.Reconfiguring || status.phase == Phase.Waiting
     val idle = status.phase != Phase.Starting && status.phase != Phase.Stopping
-    val message = if (!running && ready && !hasBlocks && idle) {
+    val message = if (status.phase == Phase.Disabled && ready && !hasBlocks) {
         stringResource(R.string.vpn_empty)
     } else status.description(context)
+    val conflict = if (idle && !running) {
+        val networks = remember(context) { context.applicationContext.visibleVpnNetworks() }
+        val visible by networks.collectAsStateWithLifecycle(initialValue = false)
+        visible
+    } else false
 
     ListItem(
         headlineContent = { Text(stringResource(R.string.status)) },
-        supportingContent = { Text(message) },
+        supportingContent = {
+            Text(message)
+            if (conflict) Text(stringResource(R.string.vpn_conflict))
+        },
         trailingContent = {
             Switch(
                 checked = running,
                 enabled = running || (ready && hasBlocks && idle),
                 onCheckedChange = { enable ->
                     if (!enable) {
-                        FirewallRuntime.stop(context)
+                        FirewallRuntime.stop()
                     } else {
                         try {
                             val request = VpnService.prepare(context)

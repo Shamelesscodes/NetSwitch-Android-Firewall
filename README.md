@@ -2,7 +2,7 @@
 
 NetSwitch is a no-root Android firewall. A local VPN drops packets from selected apps on the device. Other apps use the normal network. There is no remote VPN endpoint, forwarding engine, HTTPS inspection, account, telemetry or app internet permission.
 
-## Using M3
+## Using NetSwitch
 
 1. Search visible apps by label or package name. Turn off Wi-Fi, mobile data or both for an app. To edit several apps, select them and choose **Edit rules**.
 2. Turn on **Local firewall**. Starting may replace another VPN in the current Android profile. Accept the Android VPN prompt. Notification access makes the ongoing Stop action visible.
@@ -11,7 +11,7 @@ NetSwitch is a no-root Android firewall. A local VPN drops packets from selected
 
 Rules follow Android’s default network for NetSwitch, even when both Wi-Fi and cellular are available. During offline periods or on an unsupported or unknown transport, only rules that block both apply. Selected apps enter a UID-wide discard tunnel that also covers local IP destinations. Apps explicitly using another network may see different results from their saved preference for that transport. Traffic may pass during handover before routes update. Always-on and lockdown are unsupported.
 
-Rules persist locally by package ID, including across reinstallation. Home excludes NetSwitch and can only list [visible packages](docs/ARCHITECTURE.md#package-visibility-and-distribution). Android controls consent and notification visibility. Profiles is a placeholder. Settings changes the session theme.
+Rules persist locally by package ID, including across reinstallation. Settings saves the theme and offers optional firewall restoration after reboot. Restoration requires an enabled session at shutdown, user unlock, existing VPN consent and Android allowing the service to start. Home shows whether protection is active or was interrupted. Android controls notification visibility and VPN consent. [Lifecycle and recovery](docs/ARCHITECTURE.md#local-vpn-lifecycle)
 
 See [test evidence and limitations](docs/PROGRESS.md) and the [physical-device checklist](docs/DEVICE_CHECKLIST.md).
 
@@ -27,7 +27,7 @@ On macOS or Linux use `./gradlew :app:assembleDebug`. Find the debug APK at `app
 
 The [version catalog](gradle/libs.versions.toml) pins plugin and library versions. The Compose BOM coordinates Material 3 and Compose test dependencies. Repository declarations live in settings.gradle.kts.
 
-Read the [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [roadmap](docs/ROADMAP.md), [testing guide](docs/TESTING.md) and [progress](docs/PROGRESS.md). Contributors should start with [AGENTS.md](AGENTS.md).
+Read the [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [roadmap](docs/ROADMAP.md), [testing guide](docs/TESTING.md) and [progress](docs/PROGRESS.md).
 
 ## Licensing
 

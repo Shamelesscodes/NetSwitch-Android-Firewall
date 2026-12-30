@@ -29,7 +29,8 @@ import org.netswitch.app.ui.home.HomeScreen
 import org.netswitch.app.ui.home.HomeViewModel
 import org.netswitch.app.ui.profiles.ProfilesScreen
 import org.netswitch.app.ui.settings.SettingsScreen
-import org.netswitch.app.ui.theme.ThemeMode
+import org.netswitch.app.data.ThemeMode
+import org.netswitch.app.data.UserSettings
 
 private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     Home(R.string.home, R.drawable.ic_home),
@@ -38,7 +39,12 @@ private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val i
 }
 
 @Composable
-internal fun NetSwitchNavigation(mode: ThemeMode, selectMode: (ThemeMode) -> Unit) {
+internal fun NetSwitchNavigation(
+    settings: UserSettings,
+    selectMode: (ThemeMode) -> Unit,
+    setRestoreOnBoot: (Boolean) -> Unit,
+    settingsError: Boolean,
+) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
     Scaffold(
@@ -71,10 +77,12 @@ internal fun NetSwitchNavigation(mode: ThemeMode, selectMode: (ThemeMode) -> Uni
                     HomeViewModel(AndroidAppCatalog(context), PreferenceRules(context))
                 }
                 val icons = remember(context) { AppIcons(context) }
-                HomeScreen(model, icons)
+                HomeScreen(model, icons, settings.sessionRequested)
             }
             composable(Tab.Profiles.name) { ProfilesScreen() }
-            composable(Tab.Settings.name) { SettingsScreen(mode, selectMode) }
+            composable(Tab.Settings.name) {
+                SettingsScreen(settings, selectMode, setRestoreOnBoot, settingsError)
+            }
         }
     }
 }

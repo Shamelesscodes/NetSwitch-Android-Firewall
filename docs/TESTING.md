@@ -8,7 +8,7 @@ Run from the project root with the SDK and JDK configured as in the README.
 .\gradlew.bat build lintDebug lintRelease test
 ```
 
-The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. FirewallTest checks the empty guard, serialized replacement, burst changes, cancellation and simulated cellular, Wi-Fi and offline transitions. DefaultTransportTest covers effective denials and capability classification. RuleListTest covers sorting, filters, search and bulk changes across 750 IDs. HomeViewModelTest uses a fake catalog and store to cover app changes, errors, retry and edits. ThemeViewModelTest covers the system default and overrides. Gradle exposes the debug JVM test task only.
+The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. FirewallTest checks the empty guard, serialized replacement, burst changes, cancellation and simulated cellular, Wi-Fi and offline transitions. DefaultTransportTest covers effective denials and capability classification. RuleListTest covers sorting, filters, search and bulk changes across 750 IDs. HomeViewModelTest uses a fake catalog and store to cover app changes, errors, retry and edits. ThemeModeTest covers the system default and overrides. Gradle exposes the debug JVM test task only.
 
 With a disposable emulator running, execute the connected Compose tests. Gradle installs the app and test APKs and may uninstall them afterward.
 
@@ -19,6 +19,8 @@ With a disposable emulator running, execute the connected Compose tests. Gradle 
 DiscardTunnelTest exercises wakeup, repeated close and unexpected disconnect using Android pipe descriptors. NavigationTest exercises all tabs, reselection, Back, Home state retention, theme changes and activity recreation. Its rule test needs a visible app other than NetSwitch. It searches a real package ID, changes Wi-Fi and applies a bulk rule, reads back DataStore and restores the original rules. Inspect `app/build/reports/androidTests/connected`. Check actual colors, contrast and accessibility separately.
 
 Inspect the packaged manifest too. Expect network state, foreground service, systemExempted and notification permissions, plus an AndroidX app-specific signature permission. BIND_VPN_SERVICE protects the service. Verify no internet, exact-alarm or broad package inventory permission is present.
+
+M4 adds `RecoveryPolicyTest` for the user, system-restart and reboot gates. The connected `ConfigurationPersistenceTest` reopens both DataStore files in new coroutine scopes to check durable settings, rules and Stop intent. `NavigationTest` verifies that a persisted request alone shows an interrupted session after recreation. The boot receiver requires RECEIVE_BOOT_COMPLETED. See the [device checklist](DEVICE_CHECKLIST.md#m4-restoration) for lifecycle behavior that requires an Android reboot or a second VPN.
 
 ```powershell
 & "$env:ANDROID_HOME\build-tools\36.0.0\aapt.exe" dump permissions app/build/outputs/apk/debug/app-debug.apk
@@ -35,7 +37,7 @@ Use a disposable emulator or a designated test device. Record API level and whet
 5. Check large fonts, screen reader order, landscape and system bar insets. Check API 26 and API 37.
 6. Compare visible launcher apps and automatically visible system apps with the device. Do not require a complete inventory. Search by label and package, including mixed case. Check empty results, system badges and shared UID labels where available.
 7. Install, replace with a changed label or icon and remove a disposable launcher app while Home is open. Repeat while backgrounded. Confirm the list updates, selections target visible IDs only and update preferences survive.
-8. Change both switches independently. Check Allowed, Partial and Blocked filters. Select all in a filtered list and edit a single network. Confirm unrelated rules remain unchanged. Force-stop, relaunch and verify individual choices persist and the service is disabled.
+8. Change both switches independently. Check Allowed, Partial and Blocked filters. Select all in a filtered list and edit a single network. Confirm unrelated rules remain unchanged. Force-stop, relaunch and verify individual choices persist and the firewall reports an inactive or interrupted session.
 9. On a device with hundreds of apps, profile search, scrolling, icon churn and memory. A bulk unit test is not a rendering benchmark.
 
 ## M2 emulator comparison

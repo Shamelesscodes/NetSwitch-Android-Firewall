@@ -1,5 +1,8 @@
 # Decisions
 
+- **M4 configuration** — Keep the existing rule file and add separate user settings for theme, reboot opt-in and session intent. Only the service publishes live enforcement. Normal stop or a terminal service error clears session intent.
+- **M4 restoration** — Allow Android to recreate an interrupted session. Offer a separate opt-in for ordinary boot completion after unlock. Both recovery paths require existing VPN consent. Keep the Always-on opt-out because lockdown would prevent unselected apps from bypassing the discard tunnel.
+
 - **M3 default transport** — Classify the default network observed by the NetSwitch UID. Follow Android’s selection when both Wi-Fi and mobile data are available. Use the intersection of denials for offline or unsupported connections. Leave strict per-interface enforcement outside this routing design.
 - **M3 waiting state** — Keep the explicitly enabled foreground session alive when there are saved denials but no eligible matches. Close the tunnel and retain the Stop action. Coalesce route plans for 150 ms before reconciling. Remove all saved denials to end the session.
 

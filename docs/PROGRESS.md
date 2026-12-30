@@ -1,5 +1,16 @@
 # Progress
 
+## M4 complete · 2026-12-30
+
+Theme and reboot opt-in persist separately from Wi-Fi and mobile rules. The service owns live enforcement state. A saved session request lets Android attempt recreation and permits opted-in boot restoration after unlock. Stop and revocation clear that request. Home reports an interrupted session as inactive and warns about visible VPN conflicts.
+
+- Debug and release builds and 21 JVM tests passed. Lint reported zero errors and ten version notices per variant. APK inspection confirmed RECEIVE_BOOT_COMPLETED plus the existing network-state, foreground and notification permissions.
+- All seven connected Android tests passed. Coverage includes on-disk configuration reopening, activity recreation, inactive status with saved session intent, and TUN descriptor cleanup.
+- On the API 36.1 emulator, killing the firewall process caused Android to restart it under a new PID. A new tunnel applied the same blocked UID before Home reopened.
+- With reboot restoration enabled, a real emulator reboot restored the foreground service and the same blocked UID before Home reopened. Android queued the boot broadcast after unlock and delivered it later. Uninstalling the target app removed its route. Reinstalling it under a different UID restored the saved block.
+- Tapping the ongoing notification opened MainActivity. Its expanded Stop action removed the VPN route.
+- Always-on is opted out and lockdown is incompatible with the intended direct path for apps outside the tunnel. Cross-profile VPN visibility, OEM startup restrictions and behavior across supported OS releases remain device checks. See the [physical-device checklist](DEVICE_CHECKLIST.md).
+
 ## M3 complete · 2026-12-30
 
 The Wi-Fi and mobile denials apply independently to Android’s default network for the NetSwitch UID. Unknown, unsupported and offline states retain only both-network denials. The foreground session waits without a tunnel when no saved rule can be routed. Home shows the current default and actual routed membership.

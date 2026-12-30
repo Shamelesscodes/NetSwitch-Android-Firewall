@@ -30,3 +30,11 @@ Record device, OS/API, build revision, transport, IP families, test time, result
 - [ ] Bind a test app to an available secondary network and record the resulting traffic. Send traffic continuously across handovers, including open TCP, UDP and QUIC sessions. Measure any allowed packets and excess blocking during callback delivery, debounce and replacement.
 
 Service loss, replacement and revocation may restore ordinary networking. Existing connections may outlive a rule change.
+
+## M4 restoration
+
+- [ ] Persist theme, reboot opt-in and independent Wi-Fi/mobile rules. Relaunch after a process kill and verify the settings. Compare the UI with Android’s VPN and notification state.
+- [ ] Reboot with opt-in off. Then test with opt-in on and an active session, and repeat after using Stop. Verify appropriate behavior before and after the first unlock. Test battery-restricted and force-stopped variants.
+- [ ] Switch to a second VPN with NetSwitch Active and again while Waiting. Verify detection if the other VPN is visible, revocation cleanup and a clear inactive status. Check work profiles and managed devices separately.
+- [ ] Use the notification to open Home and stop. Check that stop clears restart intent, with and without drawer permission where the OS exposes the action.
+- [ ] Check the Always-on opt-out on supported OS releases and the older Android 8.0 settings behavior. Leave lockdown off during ordinary use because it blocks bypass traffic.

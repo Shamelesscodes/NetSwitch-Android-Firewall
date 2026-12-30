@@ -1,6 +1,7 @@
 package org.netswitch.app.data
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -11,8 +12,8 @@ import org.netswitch.app.rules.Rules
 
 private val Context.ruleStore by preferencesDataStore("rules")
 
-class PreferenceRules(context: Context) : RuleRepository {
-    private val store = context.applicationContext.ruleStore
+class PreferenceRules internal constructor(private val store: DataStore<Preferences>) : RuleRepository {
+    constructor(context: Context) : this(context.applicationContext.ruleStore)
     private val wifi = stringSetPreferencesKey("wifi_denied")
     private val mobile = stringSetPreferencesKey("mobile_denied")
 

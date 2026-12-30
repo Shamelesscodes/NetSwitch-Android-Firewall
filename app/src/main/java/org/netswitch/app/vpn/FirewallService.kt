@@ -15,10 +15,14 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.netswitch.app.MainActivity
 import org.netswitch.app.R
+import org.netswitch.app.data.UserPreferences
 import org.netswitch.app.firewall.FirewallState
 import org.netswitch.app.firewall.Phase
 import org.netswitch.app.firewall.runFirewall
@@ -28,18 +32,35 @@ class FirewallService : VpnService() {
     private val generation = AtomicLong()
     private var worker: Job? = null
     private var terminal: Phase? = null
+    private var destroyed = false
+    private val stopAction: () -> Unit = { shutdown(Phase.Disabled) }
+    private val preferences by lazy { UserPreferences(this) }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            STOP -> shutdown(Phase.Disabled)
-            START -> if (worker == null && terminal == null) start()
-            else -> if (worker == null) stopSelf(startId)
+        if (intent?.action == STOP) {
+            shutdown(Phase.Disabled)
+            return START_NOT_STICKY
         }
-        return START_NOT_STICKY
+        val reason = when {
+            intent == null -> StartReason.SystemRestart
+            intent.action == START -> StartReason.User
+            intent.action == RESTORE -> StartReason.Boot
+            else -> {
+                if (worker == null) stopSelf(startId)
+                return START_NOT_STICKY
+            }
+        }
+        if (worker == null && terminal == null) start(reason)
+        return START_STICKY
     }
 
-    private fun start() {
+    private fun start(reason: StartReason) {
         try {
+            if (prepare(this) != null) {
+                FirewallRuntime.permissionRequired()
+                stopSelf()
+                return
+            }
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL, getString(R.string.status), NotificationManager.IMPORTANCE_LOW)
@@ -50,27 +71,21 @@ class FirewallService : VpnService() {
             stopSelf()
             return
         }
+        FirewallRuntime.stopSession = stopAction
         worker = CoroutineScope(Dispatchers.Main.immediate).launch(start = CoroutineStart.UNDISPATCHED) {
+            var attempted = false
             val result = try {
                 withContext(Dispatchers.IO) {
+                    if (!preferences.settings.first().shouldStart(reason)) {
+                        return@withContext FirewallState()
+                    }
+                    if (reason != StartReason.User && hasDefaultVpn()) {
+                        return@withContext FirewallState(Phase.PermissionRequired)
+                    }
                     if (prepare(this@FirewallService) != null) throw SecurityException()
-                    runFirewall(
-                        plans = routePlans(),
-                        builder = {
-                            val version = generation.incrementAndGet()
-                            VpnRoutes(this@FirewallService, coroutineContext) {
-                                main.post {
-                                    if (version == generation.get()) shutdown(Phase.Error)
-                                }
-                            }
-                        },
-                        publish = { state -> withContext(Dispatchers.Main.immediate) { show(state) } },
-                        stopping = {
-                            withContext(NonCancellable + Dispatchers.Main.immediate) {
-                                FirewallRuntime.publish(FirewallState(Phase.Stopping))
-                            }
-                        },
-                    )
+                    attempted = true
+                    if (reason == StartReason.User) preferences.setSessionRequested(true)
+                    runSession()
                 }
             } catch (_: CancellationException) {
                 FirewallState(terminal ?: Phase.Disabled)
@@ -79,10 +94,56 @@ class FirewallService : VpnService() {
             } catch (_: Exception) {
                 FirewallState(Phase.Error)
             }
+            if (destroyed) return@launch
             generation.incrementAndGet()
+            // Clear restart intent on a normal stop, revocation or a failed attempt.
+            // Close the tunnel before saving so disk errors cannot keep it running.
+            val saved = withContext(NonCancellable) {
+                runCatching {
+                    if (attempted || terminal != null) preferences.setSessionRequested(false)
+                }.isSuccess
+            }
+            if (destroyed) return@launch
+            val completion = terminal?.let { FirewallState(it) } ?: result
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
-            FirewallRuntime.publish(terminal?.let { FirewallState(it) } ?: result)
+            if (FirewallRuntime.stopSession === stopAction) FirewallRuntime.stopSession = null
+            FirewallRuntime.publish(if (saved) completion else FirewallState(Phase.Error))
+        }
+    }
+
+    private suspend fun runSession(): FirewallState = coroutineScope {
+        val conflictWatch = launch {
+            visibleVpnNetworks().filter { it }.collect {
+                if (prepare(this@FirewallService) != null) {
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!destroyed) shutdown(Phase.PermissionRequired)
+                    }
+                }
+            }
+        }
+        try {
+            runFirewall(
+                plans = routePlans(),
+                builder = {
+                    val version = generation.incrementAndGet()
+                    VpnRoutes(this@FirewallService, coroutineContext) {
+                        main.post {
+                            if (version == generation.get()) shutdown(Phase.Error)
+                        }
+                    }
+                },
+                publish = { state ->
+                    withContext(Dispatchers.Main.immediate) { if (!destroyed) show(state) }
+                },
+                stopping = {
+                    withContext(NonCancellable + Dispatchers.Main.immediate) {
+                        if (!destroyed) FirewallRuntime.publish(FirewallState(Phase.Stopping))
+                    }
+                },
+            )
+        } finally {
+            conflictWatch.cancel()
         }
     }
 
@@ -109,8 +170,14 @@ class FirewallService : VpnService() {
         terminal = reason
         val task = worker
         if (task == null) {
-            FirewallRuntime.publish(FirewallState(reason))
-            stopSelf()
+            // A queued Stop can be delivered after Android recreated the service.
+            worker = CoroutineScope(Dispatchers.Main.immediate).launch {
+                val saved = runCatching { preferences.setSessionRequested(false) }.isSuccess
+                if (!destroyed) {
+                    FirewallRuntime.publish(FirewallState(if (saved) reason else Phase.Error))
+                    stopSelf()
+                }
+            }
         } else if (!task.isCompleted) {
             FirewallRuntime.publish(FirewallState(Phase.Stopping))
             task.cancel()
@@ -122,12 +189,19 @@ class FirewallService : VpnService() {
     }
 
     override fun onDestroy() {
-        if (worker?.isActive == true) shutdown(Phase.Disabled)
+        destroyed = true
+        generation.incrementAndGet()
+        if (FirewallRuntime.stopSession === stopAction) {
+            FirewallRuntime.stopSession = null
+            FirewallRuntime.publish(FirewallState(terminal ?: Phase.Interrupted))
+        }
+        worker?.cancel()
         super.onDestroy()
     }
 
     companion object {
         internal const val START = "org.netswitch.app.START"
+        internal const val RESTORE = "org.netswitch.app.RESTORE"
         internal const val STOP = "org.netswitch.app.STOP"
         private const val CHANNEL = "firewall"
         private const val NOTIFICATION = 1

@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
-enum class Phase { Disabled, PermissionRequired, Starting, Active, Waiting, Reconfiguring, Stopping, Error }
+enum class Phase { Disabled, Interrupted, PermissionRequired, Starting, Active, Waiting, Reconfiguring, Stopping, Error }
 
 data class FirewallState(
     val phase: Phase = Phase.Disabled,

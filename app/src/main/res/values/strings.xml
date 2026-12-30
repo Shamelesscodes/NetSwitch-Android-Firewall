@@ -6,7 +6,9 @@
     <string name="profiles_title">No profiles yet</string>
     <string name="profiles_hint">Profiles will let you save different groups of app rules for work, travel or home.</string>
     <string name="theme">Appearance</string>
-    <string name="theme_hint">Your choice applies until you restart NetSwitch.</string>
+    <string name="restore_boot">Restore firewall after reboot</string>
+    <string name="restore_boot_hint">Resume an enabled session after unlock when Android permits it.</string>
+    <string name="settings_error">Couldn’t load or save settings.</string>
     <string name="system_default">System default</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
@@ -18,7 +20,9 @@
     <string name="vpn_disabled">Disabled</string>
     <string name="vpn_empty">Disabled · Add an app block rule first</string>
     <string name="vpn_missing">Disabled · No eligible apps. Check missing or shared UID apps.</string>
-    <string name="vpn_permission">VPN permission required · Tap to retry</string>
+    <string name="vpn_permission">Firewall inactive · VPN permission required</string>
+    <string name="vpn_interrupted">Firewall inactive · Previous session interrupted</string>
+    <string name="vpn_conflict">Another VPN is active. Starting NetSwitch may replace it.</string>
     <string name="vpn_starting">Starting…</string>
     <string name="vpn_active">Active · Routed %1$d · Skipped %2$d</string>
     <string name="vpn_waiting">On · Waiting for a matching block rule</string>
