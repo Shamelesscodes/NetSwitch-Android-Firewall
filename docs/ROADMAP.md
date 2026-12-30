@@ -2,7 +2,7 @@
 
 | Stage | Exit condition |
 | --- | --- |
-| M0 | Reproducible Android build, inactive Compose shell, documented design and baseline checks |
+| M0 | Version catalog, reproducible Android build, Home, Profiles and Settings navigation, theme controls, documented design, JVM and connected tests |
 | M1 | Discover installed apps using PackageManager and manage selections in the UI |
 | M2 | Consent, foreground local VPN, dual-stack discard routing and safe stop on empty selection |
 | M3 | Apply network-specific rules on ConnectivityManager changes |

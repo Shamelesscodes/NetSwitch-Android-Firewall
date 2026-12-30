@@ -15,3 +15,9 @@ signing.properties
 captures/
 .externalNativeBuild/
 .cxx/
+*.apk
+*.aab
+*.apks
+*.log
+.DS_Store
+Thumbs.db

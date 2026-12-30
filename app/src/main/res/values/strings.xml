@@ -1,5 +1,15 @@
 <resources>
     <string name="app_name">NetSwitch</string>
+    <string name="home">Home</string>
+    <string name="profiles">Profiles</string>
+    <string name="settings">Settings</string>
+    <string name="profiles_title">No profiles yet</string>
+    <string name="profiles_hint">Profiles will let you save different groups of app rules for work, travel or home.</string>
+    <string name="theme">Appearance</string>
+    <string name="theme_hint">Your choice applies until you restart NetSwitch.</string>
+    <string name="system_default">System default</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
     <string name="status">Firewall off</string>
     <string name="summary">NetSwitch isn’t blocking any apps. Internet controls are still in development.</string>
     <string name="show_details">How will it work?</string>

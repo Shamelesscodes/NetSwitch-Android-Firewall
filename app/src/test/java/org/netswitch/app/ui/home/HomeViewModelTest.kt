@@ -1,4 +1,4 @@
-package org.netswitch.app
+package org.netswitch.app.ui.home
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

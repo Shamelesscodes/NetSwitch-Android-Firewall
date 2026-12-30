@@ -1,0 +1,72 @@
+package org.netswitch.app.ui.navigation
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import org.netswitch.app.R
+import org.netswitch.app.ui.home.HomeScreen
+import org.netswitch.app.ui.home.HomeViewModel
+import org.netswitch.app.ui.profiles.ProfilesScreen
+import org.netswitch.app.ui.settings.SettingsScreen
+import org.netswitch.app.ui.theme.ThemeMode
+
+private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
+    Home(R.string.home, R.drawable.ic_home),
+    Profiles(R.string.profiles, R.drawable.ic_profiles),
+    Settings(R.string.settings, R.drawable.ic_settings),
+}
+
+@Composable
+internal fun NetSwitchNavigation(mode: ThemeMode, selectMode: (ThemeMode) -> Unit) {
+    val controller = rememberNavController()
+    val entry by controller.currentBackStackEntryAsState()
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                Tab.entries.forEach { tab ->
+                    val selected = entry?.destination?.route == tab.name
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            if (!selected) {
+                                controller.navigate(tab.name) {
+                                    popUpTo(Tab.Home.name) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            }
+                        },
+                        icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                        label = { Text(stringResource(tab.label)) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(controller, startDestination = Tab.Home.name, modifier = Modifier.padding(padding)) {
+            composable(Tab.Home.name) {
+                val model: HomeViewModel = viewModel()
+                val state by model.uiState.collectAsStateWithLifecycle()
+                HomeScreen(state, model::toggleDetails)
+            }
+            composable(Tab.Profiles.name) { ProfilesScreen() }
+            composable(Tab.Settings.name) { SettingsScreen(mode, selectMode) }
+        }
+    }
+}

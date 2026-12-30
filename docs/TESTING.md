@@ -8,7 +8,15 @@ Run from the project root with the SDK and JDK configured as in the README.
 .\gradlew.bat build lintDebug lintRelease test
 ```
 
-The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. HomeViewModelTest covers initial disclosure state, both transitions and immutability. Gradle exposes the debug JVM test task only. No instrumentation suite exists in M0.
+The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. HomeViewModelTest covers initial disclosure state, both transitions and immutability. ThemeViewModelTest covers the system default, explicit overrides and switching back. Gradle exposes the debug JVM test task only.
+
+With a disposable emulator running, execute the connected Compose tests. Gradle installs the app and test APKs and may uninstall them afterward.
+
+```powershell
+.\gradlew.bat connectedDebugAndroidTest
+```
+
+NavigationTest exercises all tabs, reselection, Back, Home state retention, theme changes and activity recreation. Inspect `app/build/reports/androidTests/connected`. These checks cover selection and interaction. Inspect actual colors, contrast and accessibility separately.
 
 Inspect the packaged manifest too. AndroidX may contribute an app-specific signature permission. Check for unexpected network, inventory or VPN access.
 
@@ -22,8 +30,10 @@ Use a disposable emulator or a designated test device. Record API level and whet
 
 1. Install the debug APK and launch NetSwitch. Confirm “Firewall off” appears without any permission or VPN prompt.
 2. Tap “How will it work?” and check the explanation. Rotate with details open and verify the state survives. Tap “Hide details” and confirm it collapses.
-3. Check large fonts, dark mode, screen reader order, landscape and system bar insets. Check API 26 and API 37.
-4. Confirm normal connectivity remains unchanged. M0 cannot verify blocking.
+3. Open Profiles, then Settings. Tap Settings again. Verify Back returns directly to Home. Check that Profiles displays an empty state.
+4. Verify System default follows the device. Switch to Light and Dark and check contrast, including the system bars. Rotate and switch tabs. A fresh process should default to the device setting.
+5. Check large fonts, screen reader order, landscape and system bar insets. Check API 26 and API 37.
+6. Confirm normal connectivity remains unchanged. M0 cannot verify blocking.
 
 ## Future firewall gate
 
