@@ -1,26 +1,157 @@
 package org.netswitch.app.ui.home
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.netswitch.app.R
-import org.netswitch.app.ui.ScreenContent
+import org.netswitch.app.discovery.AppIcons
 
 @Composable
-internal fun HomeScreen(state: HomeUiState, toggleDetails: () -> Unit) {
-    ScreenContent(R.string.app_name) {
-        Text(
-            stringResource(R.string.status),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(stringResource(R.string.summary))
-        OutlinedButton(onClick = toggleDetails) {
-            val label = if (state.detailsVisible) R.string.hide_details else R.string.show_details
-            Text(stringResource(label))
+internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
+    val state by model.uiState.collectAsStateWithLifecycle()
+    val input by model.controls.collectAsStateWithLifecycle()
+    val focus = LocalFocusManager.current
+    // Echo edits synchronously so fast keyboard events never wait for Flow collection.
+    var query by rememberSaveable { mutableStateOf(input.search) }
+    LaunchedEffect(Unit) {
+        if (query != input.search) model.search(query)
+    }
+    BackHandler(state.selected.isNotEmpty()) { model.clear() }
+    Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
+            Text(
+                stringResource(R.string.summary),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
-        if (state.detailsVisible) Text(stringResource(R.string.details))
+        if (input.saveFailed) {
+            TextButton(onClick = model::dismissError) {
+                Text(stringResource(R.string.save_error) + " " + stringResource(R.string.dismiss),
+                    color = MaterialTheme.colorScheme.error)
+            }
+        }
+        if (state.selected.isNotEmpty()) SelectionBar(state, model)
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            item(key = "header") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.app_name), Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineMedium)
+                    TextButton(onClick = model::toggleDetails) {
+                        Text(stringResource(if (input.detailsVisible) R.string.hide_details else R.string.show_details))
+                    }
+                }
+                if (input.detailsVisible) Text(stringResource(R.string.details))
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.status)) },
+                    trailingContent = {
+                        Switch(
+                            checked = state.rules.enabled,
+                            onCheckedChange = model::enable,
+                            enabled = !state.loading && !state.failed,
+                            modifier = Modifier.semanticsLabel(stringResource(R.string.status)),
+                        )
+                    },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                )
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = {
+                        query = it
+                        model.search(it)
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+                    label = { Text(stringResource(R.string.search)) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                )
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Filter.entries.forEach { filter ->
+                        val label = when (filter) {
+                            Filter.All -> R.string.all
+                            Filter.Allowed -> R.string.allowed
+                            Filter.Partial -> R.string.partial
+                            Filter.Blocked -> R.string.blocked
+                            Filter.System -> R.string.system
+                        }
+                        FilterChip(input.filter == filter, { model.filter(filter) }, { Text(stringResource(label)) })
+                    }
+                }
+                when {
+                    state.loading -> {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        Text(stringResource(R.string.loading))
+                    }
+                    state.failed -> {
+                        Text(stringResource(R.string.load_error))
+                        TextButton(onClick = model::retry) { Text(stringResource(R.string.retry)) }
+                    }
+                    state.apps.isEmpty() -> Text(stringResource(
+                        if (input.search.isBlank() && input.filter == Filter.All) R.string.no_apps else R.string.no_matches
+                    ))
+                    else -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.visible_count, state.apps.size), Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = model::selectAll) { Text(stringResource(R.string.select_all)) }
+                    }
+                }
+            }
+            items(state.apps, key = { "app:" + it.packageName }) { app ->
+                val id = app.packageName
+                AppRow(app, icons, state.rules[id], id in state.selected,
+                    onSelect = { model.select(id) },
+                    onWifi = { model.change(setOf(id), wifi = it) },
+                    onMobile = { model.change(setOf(id), mobile = it) })
+                HorizontalDivider()
+            }
+        }
     }
 }
+
+@Composable
+private fun SelectionBar(state: HomeUiState, model: HomeViewModel) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.selected_count, state.selected.size), Modifier.weight(1f))
+        TextButton(onClick = model::clear) { Text(stringResource(R.string.clear)) }
+        Box {
+            FilledTonalButton(onClick = { expanded = true }) { Text(stringResource(R.string.edit)) }
+            DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                for ((label, wifi, mobile) in bulkChoices) {
+                    DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+                        expanded = false
+                        model.applySelection(wifi, mobile)
+                    })
+                }
+            }
+        }
+    }
+}
+
+private val bulkChoices = listOf(
+    Triple(R.string.allow_all, true, true),
+    Triple(R.string.deny_all, false, false),
+    Triple(R.string.wifi_on, true, null),
+    Triple(R.string.wifi_off, false, null),
+    Triple(R.string.mobile_on, null, true),
+    Triple(R.string.mobile_off, null, false),
+)

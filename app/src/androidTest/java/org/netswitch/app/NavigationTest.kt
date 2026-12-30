@@ -3,11 +3,20 @@ package org.netswitch.app
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.netswitch.app.data.PreferenceRules
+import org.netswitch.app.discovery.AndroidAppCatalog
 import org.junit.Rule
 import org.junit.Test
 
@@ -16,6 +25,41 @@ class NavigationTest {
 
     private fun control(label: Int) =
         ui.onNode(hasText(ui.activity.getString(label)) and hasClickAction())
+
+    @Test
+    fun visiblePackageCanBeEditedAndRestored() {
+        val context = ui.activity.applicationContext
+        val store = PreferenceRules(context)
+        val initial = runBlocking { store.rules.first() }
+        val app = runBlocking {
+            AndroidAppCatalog(context).apps.first().maxBy { it.packageName.length }
+        }
+        val id = app.packageName
+        val wifi = context.getString(R.string.network_permission, context.getString(R.string.wifi), app.label)
+        val search = context.getString(R.string.search)
+        try {
+            ui.waitUntil(30000) {
+                ui.onAllNodes(hasText(context.getString(R.string.select_all))).fetchSemanticsNodes().isNotEmpty()
+            }
+            ui.onNodeWithText(search).performTextInput(id)
+            ui.onNodeWithText(search).performImeAction()
+            ui.waitUntil(15000) { ui.onAllNodes(hasContentDescription(wifi)).fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithContentDescription(wifi).performScrollTo().performClick()
+            runBlocking {
+                withTimeout(10000) { store.rules.first { it[id].wifi != initial[id].wifi } }
+            }
+            control(R.string.select_all).performScrollTo().performClick()
+            control(R.string.edit).performClick()
+            control(R.string.deny_all).performClick()
+            runBlocking {
+                withTimeout(10000) {
+                    PreferenceRules(context).rules.first { !it[id].wifi && !it[id].mobile }
+                }
+            }
+        } finally {
+            runBlocking { store.update { initial } }
+        }
+    }
 
     @Test
     fun switchingTabsAndBackKeepsHomeState() {

@@ -10,6 +10,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -20,6 +22,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import org.netswitch.app.R
+import org.netswitch.app.data.PreferenceRules
+import org.netswitch.app.discovery.AndroidAppCatalog
+import org.netswitch.app.discovery.AppIcons
 import org.netswitch.app.ui.home.HomeScreen
 import org.netswitch.app.ui.home.HomeViewModel
 import org.netswitch.app.ui.profiles.ProfilesScreen
@@ -61,9 +66,12 @@ internal fun NetSwitchNavigation(mode: ThemeMode, selectMode: (ThemeMode) -> Uni
     ) { padding ->
         NavHost(controller, startDestination = Tab.Home.name, modifier = Modifier.padding(padding)) {
             composable(Tab.Home.name) {
-                val model: HomeViewModel = viewModel()
-                val state by model.uiState.collectAsStateWithLifecycle()
-                HomeScreen(state, model::toggleDetails)
+                val context = LocalContext.current.applicationContext
+                val model = viewModel<HomeViewModel> {
+                    HomeViewModel(AndroidAppCatalog(context), PreferenceRules(context))
+                }
+                val icons = remember(context) { AppIcons(context) }
+                HomeScreen(model, icons)
             }
             composable(Tab.Profiles.name) { ProfilesScreen() }
             composable(Tab.Settings.name) { SettingsScreen(mode, selectMode) }

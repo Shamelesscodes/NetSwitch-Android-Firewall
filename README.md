@@ -1,8 +1,12 @@
 # NetSwitch
 
-NetSwitch is an Android project for controlling internet access per app without root. **M0 is a development shell. It cannot block traffic.** No VPN, network permission, app inventory, accounts or telemetry are present.
+NetSwitch is an Android project for controlling internet access per app without root. **M1 saves preferences only. It cannot block traffic.** There is no VPN, internet permission, account or telemetry.
 
-Home explains the inactive firewall. Profiles previews future rule groups. Settings lets you switch between System default, Light and Dark for this session. Use the bottom bar to switch screens or Back to return to Home.
+Home lists other apps Android makes visible in the current profile. Search names or package IDs, then filter by access preference or system status. Both network switches default to allowed. Turning off one marks an app Partial. Turning off both marks it Blocked. The global preference defaults to off and never clears individual choices.
+
+Use checkboxes or Select all to select the current results, then Edit rules to change either or both networks together. Changing search or filter clears the selection. Profiles previews future rule groups. Settings provides session theme controls.
+
+Android can hide packages, especially background services. See [visibility and distribution](docs/ARCHITECTURE.md#package-visibility-and-distribution). Only the global preference and restricted package IDs are saved locally. An app reinstalled with the same ID inherits its saved preferences.
 
 The planned firewall will use a local VPN to discard selected apps’ traffic on device. Other apps will use their normal connection. No remote server, packet inspection or HTTPS decryption is planned.
 

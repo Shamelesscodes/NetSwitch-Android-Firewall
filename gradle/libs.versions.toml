@@ -9,6 +9,7 @@ coroutines = "1.10.2"
 junit = "4.13.2"
 runner = "1.7.0"
 espresso = "3.7.0"
+datastore = "1.1.7"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -23,6 +24,8 @@ lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-com
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 junit = { module = "junit:junit", version.ref = "junit" }
 test-runner = { module = "androidx.test:runner", version.ref = "runner" }
 espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
