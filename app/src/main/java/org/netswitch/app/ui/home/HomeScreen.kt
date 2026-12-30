@@ -20,9 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.netswitch.app.R
 import org.netswitch.app.discovery.AppIcons
+import org.netswitch.app.vpn.FirewallRuntime
 
 @Composable
 internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
+    val firewall by FirewallRuntime.state.collectAsStateWithLifecycle()
     val state by model.uiState.collectAsStateWithLifecycle()
     val input by model.controls.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
@@ -60,18 +62,7 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
                     }
                 }
                 if (input.detailsVisible) Text(stringResource(R.string.details))
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.status)) },
-                    trailingContent = {
-                        Switch(
-                            checked = state.rules.enabled,
-                            onCheckedChange = model::enable,
-                            enabled = !state.loading && !state.failed,
-                            modifier = Modifier.semanticsLabel(stringResource(R.string.status)),
-                        )
-                    },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                )
+                FirewallControl(firewall, state.rules.fullyBlocked.isNotEmpty(), !state.failed && !state.loading)
                 OutlinedTextField(
                     value = query,
                     onValueChange = {
@@ -117,7 +108,7 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons) {
             }
             items(state.apps, key = { "app:" + it.packageName }) { app ->
                 val id = app.packageName
-                AppRow(app, icons, state.rules[id], id in state.selected,
+                AppRow(app, icons, state.rules[id], id in firewall.routed, id in state.selected,
                     onSelect = { model.select(id) },
                     onWifi = { model.change(setOf(id), wifi = it) },
                     onMobile = { model.change(setOf(id), mobile = it) })

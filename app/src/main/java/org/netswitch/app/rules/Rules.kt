@@ -14,10 +14,11 @@ data class AppRule(val packageName: String, val wifi: Boolean, val mobile: Boole
 }
 
 data class Rules(
-    val enabled: Boolean = false,
     val wifiDenied: Set<String> = emptySet(),
     val mobileDenied: Set<String> = emptySet(),
 ) {
+    val fullyBlocked: Set<String> get() = wifiDenied intersect mobileDenied
+
     operator fun get(id: String) = AppRule(id, id !in wifiDenied, id !in mobileDenied)
 
     fun change(ids: Set<String>, wifi: Boolean? = null, mobile: Boolean? = null): Rules {

@@ -1,6 +1,6 @@
 # Architecture
 
-## M1 runtime
+## M2 runtime
 
 One Android application module. MainActivity applies the selected palette and system bar contrast. It observes ThemeViewModel using lifecycle-aware StateFlow collection. The activity owns the theme selection so changing destinations preserves it. System default follows the device. Explicit Light and Dark choices last for the session.
 
@@ -12,19 +12,19 @@ AndroidAppCatalog registers a package receiver before the initial scan. Add, rem
 
 The keyed LazyColumn requests icons for composed rows. AppIcons limits concurrent loads to three and caches up to 4 MiB of scaled bitmaps. Each scan changes the cache key generation so replaced apps cannot display stale cached icons. Unavailable labels fall back to IDs and missing icons to initials.
 
-PreferenceRules performs atomic Preferences DataStore edits on the latest snapshot. It stores an off-by-default global preference and two denied ID sets. An absent ID means allowed. A bulk edit is one transaction. Filtering never rescans packages. A read failure offers retry and a failed write leaves observed preferences unchanged. No traffic is intercepted or blocked.
+PreferenceRules performs atomic Preferences DataStore edits on the latest snapshot. It stores two denied ID sets. An absent ID means allowed. A bulk edit is one transaction. Filtering never rescans packages. A read failure offers retry and a failed write leaves observed preferences unchanged.
 
 ## Package visibility and distribution
 
 On Android 11 and later, apps targeting API 30 or later receive filtered results. NetSwitch uses a [targeted manifest query](https://developer.android.com/training/package-visibility/declaring) for MAIN with LAUNCHER plus automatically visible packages. It excludes itself and does not cross user profiles. All means all visible results. Some services, system packages and other apps without launchers may be missing.
 
-M1 omits QUERY_ALL_PACKAGES. Full inventory beyond targeted visibility could require that permission. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/10158779?hl=en) treats inventory as sensitive. Broad access would require an eligible core purpose, evidence that narrower queries are insufficient, compliance with disclosure and consent rules, and a Permissions Declaration Form in Play Console. Firewall functionality alone does not guarantee approval. Noncompliance risks removal.
+NetSwitch omits QUERY_ALL_PACKAGES. Full inventory beyond targeted visibility could require that permission. [Google Play policy](https://support.google.com/googleplay/android-developer/answer/10158779?hl=en) treats inventory as sensitive. Broad access would require an eligible core purpose, evidence that narrower queries are insufficient, compliance with disclosure and consent rules, and a Permissions Declaration Form in Play Console. Firewall functionality alone does not guarantee approval. Noncompliance risks removal.
 
-Absence from a scan may mean visibility changed. Removed packages leave the list but preferences remain keyed by package ID, including across updates or reinstallation. Revalidate package identity before future enforcement. Never treat a saved ID or global preference as authorization to start a VPN.
+Absence from a scan may mean visibility changed. Removed packages leave the list but preferences remain keyed by package ID, including across updates or reinstallation. The VPN resolves current UID and update time again before adding a package. Preferences follow package IDs, without pinning signing certificates. Review rules after reinstalling software.
 
 ## Package map
 
-Under `org.netswitch.app`, `ui` contains shared layout, `navigation`, `theme`, `home`, `profiles` and `settings`. M1 implements discovery, rules and data. The remaining sibling directories contain design notes only.
+Under `org.netswitch.app`, `ui` contains shared layout, `navigation`, `theme`, `home`, `profiles` and `settings`. Discovery, rules, data, firewall and vpn have implementations. Network and scheduling are reserved for later work.
 
 | Package | Responsibility |
 | --- | --- |
@@ -36,24 +36,31 @@ Under `org.netswitch.app`, `ui` contains shared layout, `navigation`, `theme`, `
 | data | Local persistence |
 | scheduling | Timed profile changes |
 
-## Planned boundaries
+## Local VPN lifecycle
 
-- M2 separates desired selections from observed service status. Obtain system VPN consent in the activity. A foreground VpnService owns the tunnel descriptor and a cancellable reader. Surface consent denial, revocation and setup failure. Never infer protection from a saved preference.
-- M3 combines the selection with underlying network capabilities from ConnectivityManager. Serialize reconfiguration and ignore stale callbacks.
-- M4 hardens rule restoration and reconciles service state. Do not persist traffic or destinations.
+The user starts from Home with at least one full rule. FirewallControl invokes [VpnService.prepare](https://developer.android.com/develop/connectivity/vpn), handles Activity Result consent and requests notification access on Android 13+. Denial of VPN consent leaves Permission required. Notification denial can hide the drawer entry. FirewallRuntime checks consent again before requesting the foreground service. A saved preference never starts the VPN.
 
-## Planned M2 routing contract
+FirewallService is protected by BIND_VPN_SERVICE and runs in the UI process. It posts a low-importance ongoing notification with an immutable Stop action and starts a single cancellable worker. It uses START_NOT_STICKY and opts out of always-on mode. Foreground startup, routing and reader failures are surfaced. No automatic restart or boot receiver exists.
 
-1. Resolve the effective blocked packages. If empty, close any active tunnel and stay off.
-2. Build a fresh interface with IPv4 and IPv6 addresses, default routes for both families and VPN DNS addresses inside the discarded routes. Add only blocked packages using [addAllowedApplication](https://developer.android.com/reference/android/net/VpnService.Builder#addAllowedApplication(java.lang.String)). Android’s allowlist here means membership in the tunnel.
-3. Count successful additions. Packages can disappear between discovery and setup. **Never call establish with zero successful additions** because Android would include all apps. Report unresolved selections and never claim full coverage on partial failure.
-4. On success drain packets using blocking reads and a reusable buffer. Discard without parsing, logging, forwarding or decrypting. Default routes cover local IP destinations too. Verify DNS, TCP, UDP and QUIC on devices.
-5. Release the descriptor and reader on replacement, stop, error or revocation. Avoid busy loops. Validate replacement gaps and existing sockets before making isolation claims.
+| State | Meaning |
+| --- | --- |
+| Disabled | No session, including after the last eligible app disappears |
+| Permission required | Consent requested, denied or revoked |
+| Starting | Foreground start requested or first tunnel being constructed |
+| Active | A non-null descriptor and discard reader were created. Membership is the successful package set |
+| Reconfiguring | Replacement underway. The last known set is shown during handoff |
+| Stopping | Worker cancellation or cleanup in progress |
+| Error | Start, routing or packet drain failed. Inspect settings and retry manually |
 
-## Planned service lifecycle and limits
+## Routing and ownership
 
-Start from an explicit user action. Check [VpnService.prepare](https://developer.android.com/develop/connectivity/vpn) before starting. Denial leaves the service off. Protect the service with BIND_VPN_SERVICE. After authorization, start it in the foreground with a visible status notification and a stop action. Only a valid established descriptor with a running reader counts as active.
+1. Combine the intersection of denied Wi-Fi and mobile sets with package changes. Resolve current installed identities on an IO dispatcher. Skip NetSwitch, missing packages, shared UIDs and ambiguous UID mappings. Skip rebuilding unchanged plans. Briefly wait 150 ms on a newly empty eligible set to coalesce rapid changes.
+2. Build a fresh nonblocking TUN with addresses 192.0.2.1/32 and 2001:db8::1/128, both default routes, and DNS destinations 192.0.2.2 and 2001:db8::2 inside those routes. The DNS addresses have no server. No bypass or excluded routes are requested.
+3. Call [addAllowedApplication](https://developer.android.com/reference/android/net/VpnService.Builder#addAllowedApplication(java.lang.String)) only for eligible blocked packages whose identity still matches. **Never establish with zero successful additions.** The controller stops and the Android adapter independently checks the count. An empty Android allowlist would include every app.
+4. Establish the replacement before closing the old descriptor. Android switches routing at establishment. One collector serializes transitions and conflates pending plans. A generation check rejects callbacks from retired readers. A failed replacement tears down the old session to avoid leaving stale restrictions.
+5. A dedicated reader waits indefinitely in poll on the TUN and a shutdown pipe. Each read reuses one buffer. No packets are parsed, persisted, logged or forwarded. Closing the pipe writer wakes the reader. The worker joins it and closes the descriptors off the main thread.
+6. UI stop, notification stop, revocation, reader failure and empty selection converge on cleanup. Remove the notification, stop the service and publish the terminal state. M3 will use underlying network capabilities to interpret partial rules. M4 will address broader recovery.
 
-Serialize updates to rules and network state. Establish a replacement before retiring the previous reader when possible. On failure report which configuration remains active. On revocation, stop, reader failure or empty selection, close the interface, unblock and join the reader, clear the notification and stop the service. Cleanup must tolerate repeated calls. After process loss, recheck consent and effective rules before any restart.
+## Limits
 
-Android permits one active VPN per user. Explain replacement before consent. Lockdown can prevent bypass and shared UIDs can couple apps. The VPN cannot control requests delegated to a different UID. While the service is down, normal connectivity may resume. Verify existing sockets, DNS behavior, IPv6, handovers and vendor power restrictions on devices. No forwarding engine is planned.
+Android supports one active VPN per user. Lockdown can prevent unselected apps from bypassing the VPN. Shared UIDs are skipped. Delegated operations from other UIDs, system exemptions and traffic outside this profile cannot be controlled reliably. A full block also captures local IP traffic. New IP routes apply independently of the transport protocol. Existing connections may survive a change or require reconnecting. Service loss and revocation can restore ordinary networking. Device-specific DNS, IPv6, QUIC, handovers and power behavior need the [device checklist](DEVICE_CHECKLIST.md).

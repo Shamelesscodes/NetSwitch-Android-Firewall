@@ -84,8 +84,6 @@ class HomeViewModel(catalog: AppCatalog, private val repository: RuleRepository)
         it.copy(selected = if (id in ids) ids - id else ids + id)
     }
 
-    fun enable(enabled: Boolean) = save { it.copy(enabled = enabled) }
-
     fun change(ids: Set<String>, wifi: Boolean? = null, mobile: Boolean? = null) {
         if (ids.isNotEmpty()) save { it.change(ids, wifi, mobile) }
     }

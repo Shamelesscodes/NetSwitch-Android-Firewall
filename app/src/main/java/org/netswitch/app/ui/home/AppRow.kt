@@ -30,6 +30,7 @@ internal fun AppRow(
     app: InstalledApp,
     icons: AppIcons,
     rule: AppRule,
+    routed: Boolean,
     selected: Boolean,
     onSelect: () -> Unit,
     onWifi: (Boolean) -> Unit,
@@ -39,7 +40,7 @@ internal fun AppRow(
     val status = when (rule.access) {
         Access.Allowed -> R.string.allowed
         Access.Partial -> R.string.partial
-        Access.Blocked -> R.string.blocked
+        Access.Blocked -> if (routed) R.string.blocked else R.string.vpn_saved
     }
     Column(Modifier.padding(vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -55,6 +56,7 @@ internal fun AppRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val labels = listOfNotNull(
                     stringResource(status),
+                    if (routed) stringResource(R.string.vpn_routed) else null,
                     if (app.system) stringResource(R.string.system) else null,
                     if (app.sharedUid) stringResource(R.string.shared_uid) else null,
                 )

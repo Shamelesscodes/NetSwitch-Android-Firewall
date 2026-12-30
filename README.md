@@ -1,14 +1,19 @@
 # NetSwitch
 
-NetSwitch is an Android project for controlling internet access per app without root. **M1 saves preferences only. It cannot block traffic.** There is no VPN, internet permission, account or telemetry.
+NetSwitch is a no-root Android firewall. A local VPN drops packets from selected apps on the device. Other apps use the normal network. There is no remote VPN endpoint, forwarding engine, HTTPS inspection, account, telemetry or app internet permission.
 
-Home lists other apps Android makes visible in the current profile. Search names or package IDs, then filter by access preference or system status. Both network switches default to allowed. Turning off one marks an app Partial. Turning off both marks it Blocked. The global preference defaults to off and never clears individual choices.
+## Using M2
 
-Use checkboxes or Select all to select the current results, then Edit rules to change either or both networks together. Changing search or filter clears the selection. Profiles previews future rule groups. Settings provides session theme controls.
+1. Search visible apps by label or package name. Turn both switches off for an app, or select multiple apps and choose **Edit rules → Block both**.
+2. Turn on **Local firewall**. Starting may replace another VPN in the current Android profile. Accept the Android VPN prompt. Notification access makes the ongoing Stop action visible.
+3. Check the Active count and each **In VPN** label. Blocked filters describe saved rules. A block rule alone does not confirm routing. Missing and shared-UID packages are skipped.
+4. Turn either switch back on to remove an app from the tunnel. Stop with the main switch or notification. Removing the last eligible rule stops the service. A new start requires user action.
 
-Android can hide packages, especially background services. See [visibility and distribution](docs/ARCHITECTURE.md#package-visibility-and-distribution). Only the global preference and restricted package IDs are saved locally. An app reinstalled with the same ID inherits its saved preferences.
+**Only full blocks apply in M2.** A Partial selection is saved but allows traffic on all networks until M3. A full block covers Wi-Fi, mobile and local IP destinations. Existing sockets, DNS caches and application retries can delay visible changes. Service loss can restore connectivity. Always-on and lockdown are unsupported.
 
-The planned firewall will use a local VPN to discard selected apps’ traffic on device. Other apps will use their normal connection. No remote server, packet inspection or HTTPS decryption is planned.
+Rules persist locally by package ID, including across reinstallation. Home excludes NetSwitch and can only list [visible packages](docs/ARCHITECTURE.md#package-visibility-and-distribution). Android controls consent and notification visibility. Profiles is a placeholder. Settings changes the session theme.
+
+See [test evidence and limitations](docs/PROGRESS.md) and the [physical-device checklist](docs/DEVICE_CHECKLIST.md).
 
 ## Build
 

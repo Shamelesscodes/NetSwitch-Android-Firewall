@@ -20,7 +20,7 @@ class AndroidAppCatalog(context: Context) : AppCatalog {
     private val app = context.applicationContext
     private val pm = app.packageManager
 
-    override val apps = callbackFlow {
+    val packageChanges = callbackFlow {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 trySend(Unit)
@@ -36,7 +36,9 @@ class AndroidAppCatalog(context: Context) : AppCatalog {
         ContextCompat.registerReceiver(app, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         trySend(Unit)
         awaitClose { app.unregisterReceiver(receiver) }
-    }.conflate().map { scan() }.flowOn(Dispatchers.IO)
+    }.conflate()
+
+    override val apps = packageChanges.map { scan() }.flowOn(Dispatchers.IO)
 
     // Deliberately accept the launcher query plus automatically visible packages.
     // Scanning must not require broad inventory access or assume completeness.

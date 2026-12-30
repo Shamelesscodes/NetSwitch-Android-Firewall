@@ -10,8 +10,20 @@
     <string name="system_default">System default</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
-    <string name="status">Firewall preference</string>
-    <string name="summary">Preview only · No traffic is blocked</string>
+    <string name="status">Local firewall</string>
+    <string name="summary">Turn both switches off to block. Partial rules aren’t enforced.</string>
+    <string name="vpn_disabled">Disabled</string>
+    <string name="vpn_empty">Disabled · Block both networks for an app first</string>
+    <string name="vpn_missing">Disabled · No eligible apps. Check missing or shared UID apps.</string>
+    <string name="vpn_permission">VPN permission required · Tap to retry</string>
+    <string name="vpn_starting">Starting…</string>
+    <string name="vpn_active">Active · Routed %1$d · Skipped %2$d</string>
+    <string name="vpn_changing">Reconfiguring…</string>
+    <string name="vpn_stopping">Stopping…</string>
+    <string name="vpn_error">Error · Firewall stopped. Tap to retry.</string>
+    <string name="vpn_routed">In VPN</string>
+    <string name="vpn_saved">Block rule only</string>
+    <string name="stop">Stop</string>
     <string name="search">Search apps or packages</string>
     <string name="all">All</string>
     <string name="allowed">Allowed</string>
@@ -41,7 +53,7 @@
     <string name="save_error">Couldn’t save changes. Try again.</string>
     <string name="retry">Retry</string>
     <string name="dismiss">Dismiss</string>
-    <string name="show_details">How will it work?</string>
+    <string name="show_details">How it works</string>
     <string name="hide_details">Hide details</string>
-    <string name="details">Switches save preferences on this device. On means allowed. A future local VPN will apply rules. Android may hide some apps. Apps sharing a UID may be affected together.</string>
+    <string name="details">Turn both switches off to block an app on every network, including local addresses. NetSwitch discards its traffic on this device. Starting replaces any current VPN. Shared UIDs and missing apps are skipped. Removing the last block stops the firewall.</string>
 </resources>

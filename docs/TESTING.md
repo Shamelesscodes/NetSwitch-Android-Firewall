@@ -8,7 +8,7 @@ Run from the project root with the SDK and JDK configured as in the README.
 .\gradlew.bat build lintDebug lintRelease test
 ```
 
-The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. RuleListTest covers sorting, filters, search and bulk changes across 750 IDs. HomeViewModelTest uses a reactive fake catalog and store to cover incremental app changes, errors, retry, selection and rule updates. ThemeViewModelTest covers the system default and overrides. Gradle exposes the debug JVM test task only.
+The build assembles debug and unsigned release APKs. Inspect variant lint reports under `app/build/reports` and JVM results under `app/build/test-results`. FirewallTest checks dual-denial semantics, zero successful additions, disappearing packages, replacement ordering, transient emptiness, burst changes, cancellation and failure cleanup using fake builders. RuleListTest covers sorting, filters, search and bulk changes across 750 IDs. HomeViewModelTest uses a reactive fake catalog and store to cover incremental app changes, errors, retry, selection and rule updates. ThemeViewModelTest covers the system default and overrides. Gradle exposes the debug JVM test task only.
 
 With a disposable emulator running, execute the connected Compose tests. Gradle installs the app and test APKs and may uninstall them afterward.
 
@@ -16,29 +16,35 @@ With a disposable emulator running, execute the connected Compose tests. Gradle 
 .\gradlew.bat connectedDebugAndroidTest
 ```
 
-NavigationTest exercises all tabs, reselection, Back, Home state retention, theme changes and activity recreation. Its rule test needs a visible app other than NetSwitch. It searches a real package ID, changes Wi-Fi and applies a bulk rule, reads back DataStore and restores the original rules. Inspect `app/build/reports/androidTests/connected`. Check actual colors, contrast and accessibility separately.
+DiscardTunnelTest exercises wakeup, repeated close and unexpected disconnect using Android pipe descriptors. NavigationTest exercises all tabs, reselection, Back, Home state retention, theme changes and activity recreation. Its rule test needs a visible app other than NetSwitch. It searches a real package ID, changes Wi-Fi and applies a bulk rule, reads back DataStore and restores the original rules. Inspect `app/build/reports/androidTests/connected`. Check actual colors, contrast and accessibility separately.
 
-Inspect the packaged manifest too. AndroidX may contribute an app-specific signature permission. Check for unexpected network, inventory or VPN access.
+Inspect the packaged manifest too. AndroidX may contribute an app-specific signature permission. Expect foreground service, systemExempted and notification permissions. BIND_VPN_SERVICE protects the service. Verify no internet, exact-alarm or broad package inventory permission is present.
 
 ```powershell
 & "$env:ANDROID_HOME\build-tools\36.0.0\aapt.exe" dump permissions app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## M1 device checklist
+## Home checks
 
 Use a disposable emulator or a designated test device. Record API level and whether the target was virtual or physical.
 
-1. Launch NetSwitch and confirm a preview notice without a permission or VPN prompt. Confirm the global switch defaults off on a clean install.
-2. Tap “How will it work?” and check the explanation. Rotate with details open and verify the state survives. Tap “Hide details” and confirm it collapses.
+1. Launch NetSwitch and check that the switch is disabled before any full rule. Expect no permission prompt until a start request.
+2. Tap “How it works” and check the explanation. Rotate with details open and verify the state survives. Tap “Hide details” and confirm it collapses.
 3. Open Profiles, then Settings. Tap Settings again. Verify Back returns directly to Home. Check that Profiles displays an empty state.
 4. Verify System default follows the device. Switch to Light and Dark and check contrast, including the system bars. Rotate and switch tabs. A fresh process should default to the device setting.
 5. Check large fonts, screen reader order, landscape and system bar insets. Check API 26 and API 37.
 6. Compare visible launcher apps and automatically visible system apps with the device. Do not require a complete inventory. Search by label and package, including mixed case. Check empty results, system badges and shared UID labels where available.
 7. Install, replace with a changed label or icon and remove a disposable launcher app while Home is open. Repeat while backgrounded. Confirm the list updates, selections target visible IDs only and update preferences survive.
-8. Change both switches independently. Check Allowed, Partial and Blocked filters. Select all in a filtered list and edit a single network. Confirm unrelated rules remain unchanged. Force-stop, relaunch and verify global and individual choices.
+8. Change both switches independently. Check Allowed, Partial and Blocked filters. Select all in a filtered list and edit a single network. Confirm unrelated rules remain unchanged. Force-stop, relaunch and verify individual choices persist and the service is disabled.
 9. On a device with hundreds of apps, profile search, scrolling, icon churn and memory. A bulk unit test is not a rendering benchmark.
-10. Confirm normal connectivity remains unchanged. M1 cannot verify blocking.
 
-## Future firewall gate
+## M2 emulator comparison
 
-Before claiming enforcement, exercise real devices on Wi-Fi and cellular with IPv4, IPv6 and dual stack. Compare selected and unselected apps for DNS, private DNS, TCP, UDP, QUIC, existing connections and LAN access. Include empty, stale, shared-UID and removed packages, VPN conflicts, consent denial, lockdown, revocation, network transitions and process restart. Record observed behavior and measure idle and busy power and memory usage separately.
+Use a disposable AVD. Do not replace a user's active VPN. Install three disposable launcher apps with distinct UIDs and network permission. Use a test-only host listener bound to loopback, reachable from the emulator at 10.0.2.2. These fixtures are independent of NetSwitch and are not needed for product operation.
+
+1. Verify fresh one-byte TCP and UDP echoes on port 39425 and a direct UDP DNS request for probe.test on port 53 returning 192.0.2.77. Measure all three clients before activation.
+2. Reject then accept Android VPN consent. Check the ongoing notification. Inspect `adb shell dumpsys connectivity` for the VPN UID ranges, IP addresses, DNS and both default routes. Inspect `adb shell dumpsys activity services org.netswitch.app` for foreground status.
+3. Block one client, then two. Compare fresh requests with the remaining allowed client each time. Change one blocked client to Partial and retest. Confirm the third client stays outside the VPN.
+4. Separately stop from Home, disconnect through Android VPN settings, clear the last rule and uninstall the last routed client. Check service and network disappearance. Stop all test listeners.
+
+Direct DNS queries do not exercise the Android system resolver. A route listing does not prove end-to-end IPv6 or QUIC behavior. These ad hoc probes are separate from Gradle tests. Record inconclusive baselines or timeouts explicitly. See [physical-device checklist](DEVICE_CHECKLIST.md) for remaining coverage.

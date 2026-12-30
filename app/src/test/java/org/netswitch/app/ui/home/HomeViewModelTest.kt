@@ -48,7 +48,6 @@ class HomeViewModelTest {
         backgroundScope.launch { model.uiState.collect() }
         runCurrent()
         assertFalse(model.uiState.value.loading)
-        model.enable(true)
         model.change(setOf("beta"), mobile = false)
         model.selectAll()
         runCurrent()
@@ -60,7 +59,6 @@ class HomeViewModelTest {
         runCurrent()
         model.applySelection(false, null)
         runCurrent()
-        assertTrue(store.rules.value.enabled)
         assertEquals(setOf("beta"), store.rules.value.wifiDenied)
         assertEquals(setOf("beta"), store.rules.value.mobileDenied)
         assertTrue(model.uiState.value.selected.isEmpty())
@@ -105,14 +103,14 @@ class HomeViewModelTest {
         runCurrent()
         assertFalse(model.uiState.value.failed)
         store.fail = true
-        model.enable(true)
+        model.change(setOf("alpha"), false, false)
         runCurrent()
         assertTrue(model.controls.value.saveFailed)
-        assertFalse(model.uiState.value.rules.enabled)
+        assertTrue(model.uiState.value.rules.fullyBlocked.isEmpty())
         store.fail = false
-        model.enable(true)
+        model.change(setOf("alpha"), false, false)
         runCurrent()
         assertFalse(model.controls.value.saveFailed)
-        assertTrue(model.uiState.value.rules.enabled)
+        assertEquals(setOf("alpha"), model.uiState.value.rules.fullyBlocked)
     }
 }
