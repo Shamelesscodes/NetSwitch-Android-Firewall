@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -53,10 +54,11 @@ private fun Context.clockChanges() = callbackFlow {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun Context.policies(manual: RuleRepository, wakeForBoundaries: Boolean = false) = flow {
+    val store = AutomationStore(this@policies)
     val alarm = if (wakeForBoundaries) PolicyAlarm(this@policies) else null
     try {
         emitAll(combine(
-            manual.rules, AutomationStore(this@policies).data, clockChanges(), BoundaryReceiver.alarmTick,
+            manual.rules, store.data, clockChanges(), BoundaryReceiver.alarmTick,
         ) { rules, automation, _, _ -> rules to automation }
             .flatMapLatest { (rules, automation) ->
                 flow {
@@ -66,6 +68,14 @@ internal fun Context.policies(manual: RuleRepository, wakeForBoundaries: Boolean
                         val boundary = automation.nextBoundary(now, zone)
                         alarm?.schedule(boundary)
                         emit(automation.evaluate(rules, now, zone))
+                        // Retire observed expiries so rolling the clock back cannot revive an allow.
+                        if (automation.temporary.values.any { it.expiresAt <= now }) {
+                            try {
+                                store.pruneExpired(now)
+                            } catch (_: IOException) {
+                                // Cleanup is best effort. Preserve the newly evaluated routing policy.
+                            }
+                        }
                         if (boundary == null) awaitCancellation()
                         delay(Duration.between(Instant.now(), boundary).toMillis().coerceAtLeast(1))
                     }

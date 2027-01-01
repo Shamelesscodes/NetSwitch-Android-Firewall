@@ -10,12 +10,14 @@ junit = "4.13.2"
 runner = "1.7.0"
 espresso = "3.7.0"
 datastore = "1.1.7"
+startup = "1.1.1"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 
 [libraries]
+startup-runtime = { module = "androidx.startup:startup-runtime", version.ref = "startup" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-test-junit = { module = "androidx.compose.ui:ui-test-junit4" }

@@ -1,6 +1,8 @@
 # Architecture
 
-## M6 runtime
+## M7 runtime
+
+The service rechecks consent at startup and clears restart intent if that check fails. Stop prevents late active-state publication. Entering Waiting invalidates callbacks from the previous reader. A transport lookup failure falls back to Other and later callbacks can retry. When evaluating timers, apply the current policy first, then remove observed expired overrides transactionally. A failed cleanup write leaves the effective policy in place. Absolute wall-clock timers remain sensitive to clock changes before cleanup.
 
 MainActivity observes SettingsViewModel and waits for DataStore before deciding whether to show the welcome screen. The completion flag is independent of VPN consent and session intent. The first-run explanation and Settings share the same privacy notes. Theme choices persist across launches. Android 12+ uses the dynamic light or dark palette. Older devices use the bundled palettes. System bars follow the selected appearance.
 
@@ -65,7 +67,7 @@ NetSwitch opts out of Android Always-on VPN on API 27 and later. Android 8.0 can
 
 ## Routing and ownership
 
-1. Combine stored rules, default transport and package changes. Resolve current installed identities on an IO dispatcher. Skip NetSwitch, missing packages, shared UIDs and ambiguous UID mappings. Identical plans are deduplicated and changes settle for 150 ms before a replacement. Unchanged installed membership avoids unnecessary tunnel swaps.
+1. Combine stored rules, default transport and package changes. Resolve current installed identities on an IO dispatcher. Skip NetSwitch, missing packages, shared UIDs and ambiguous UID mappings. Identical plans are deduplicated. A 150 ms window starts at the first pending edit and retains only the newest plan. Later changes cannot continuously restart the wait. Unchanged installed membership avoids unnecessary tunnel swaps.
 2. Build a fresh nonblocking TUN with addresses 192.0.2.1/32 and 2001:db8::1/128, both default routes, and DNS destinations 192.0.2.2 and 2001:db8::2 inside those routes. The DNS addresses have no server. No bypass or excluded routes are requested.
 3. Call [addAllowedApplication](https://developer.android.com/reference/android/net/VpnService.Builder#addAllowedApplication(java.lang.String)) only for eligible blocked packages whose identity still matches. **Never establish with zero successful additions.** The controller stops and the Android adapter independently checks the count. An empty Android allowlist would include every app.
 4. Establish the replacement before closing the old descriptor. Android switches routing at establishment. One collector serializes transitions and conflates pending plans. A generation check rejects callbacks from retired readers. A failed replacement tears down the old session to avoid leaving stale restrictions.
@@ -108,4 +110,4 @@ The Quick Settings tile observes live service state while visible. Waiting repre
 
 Android supports one active VPN per user. Lockdown can prevent unselected apps from bypassing the VPN. Shared UIDs are skipped. Delegated operations from other UIDs, system exemptions and traffic outside this profile cannot be controlled reliably. A full block also captures local IP traffic. New IP routes apply independently of the transport protocol. Existing connections may survive a change or require reconnecting. Service loss and revocation can restore ordinary networking. Device-specific DNS, IPv6, QUIC, handovers and power behavior need the [device checklist](DEVICE_CHECKLIST.md).
 
-This is default-network-based enforcement. An unselected app may explicitly use an available secondary network whose rules would deny it, while a selected UID can be blocked across both interfaces. Android delivers network callbacks after changes occur. The debounce, tunnel setup and existing connections can allow traffic during a transition or briefly preserve a previous block. Serial replacement and conflation limit stale work. They cannot make route changes atomic with Android’s network switch.
+This is default-network-based enforcement. An unselected app may explicitly use an available secondary network whose rules would deny it, while a selected UID can be blocked across both interfaces. Android delivers network callbacks after changes occur. The coalescing window, tunnel setup and existing connections can allow traffic during a transition or briefly preserve a previous block. Serial replacement and conflation limit stale work. They cannot make route changes atomic with Android’s network switch.

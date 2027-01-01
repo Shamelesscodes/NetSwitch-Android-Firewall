@@ -21,7 +21,7 @@ Rules follow Android’s default network for NetSwitch, even when both Wi-Fi and
 
 Rules persist locally by package ID, including across reinstallation. Settings saves the theme and offers optional firewall restoration after reboot. Restoration requires an enabled session at shutdown, user unlock, existing VPN consent and Android allowing the service to start. Home shows whether protection is active or was interrupted. Android controls notification visibility and VPN consent. [Lifecycle and recovery](docs/ARCHITECTURE.md#local-vpn-lifecycle)
 
-See [test evidence and limitations](docs/PROGRESS.md) and the [physical-device checklist](docs/DEVICE_CHECKLIST.md).
+See the [security and performance audit](docs/AUDIT.md), [test evidence and limitations](docs/PROGRESS.md) and the [physical-device checklist](docs/DEVICE_CHECKLIST.md).
 
 ## Build
 

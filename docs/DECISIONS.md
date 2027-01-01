@@ -1,5 +1,8 @@
 # Decisions
 
+- **M7 build security** — Upgrade the wrapper to Gradle 9.9.4 and verify both checksums against the [official release list](https://gradle.org/release-checksums/). Gradle 9.5.0 falls within the affected range for [GHSA-xwqc-3h47-hg64](https://github.com/gradle/gradle/security/advisories/GHSA-xwqc-3h47-hg64).
+- **M7 enforcement** — Bound the wait for a pending route plan during continuous edits. Keep one collector and one pending plan. Remove observed expired overrides from storage to avoid reactivation after clock rollback. Retain the selective discard architecture and document its limits in the [audit](AUDIT.md).
+
 - **M6** — Show one scrollable introduction before entering Home. Only an explicit firewall start can initiate VPN consent. Keep the explanation accessible through Settings. Confirm multi-app edits and deletion of profiles and schedules. Keep single-app switches immediately reversible.
 
 - **M5 precedence** — Keep the global switch authoritative. Temporary overrides win over scheduled rules, followed by the active profile and manual rules. Concurrent schedules combine denials. Apply the current lower-priority rule at timer expiry.

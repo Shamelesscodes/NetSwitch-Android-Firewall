@@ -1,5 +1,12 @@
 package org.netswitch.app
 
+import android.content.Intent
+import android.net.VpnService
+import org.junit.Assume.assumeTrue
+import org.netswitch.app.firewall.FirewallState
+import org.netswitch.app.firewall.Phase
+import org.netswitch.app.vpn.FirewallRuntime
+import org.netswitch.app.vpn.FirewallService
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
@@ -39,6 +46,27 @@ class NavigationTest {
             ui.onNodeWithText(welcome).performScrollTo().performClick()
         }
         ui.waitUntil(30000) { ui.onAllNodes(hasText(home)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun unapprovedServiceStartClearsStaleRestartIntent() {
+        val app = ui.activity.applicationContext
+        assumeTrue(FirewallRuntime.state.value.phase == Phase.Disabled && VpnService.prepare(app) != null)
+        val preferences = UserPreferences(app)
+        val previous = runBlocking { preferences.settings.first().sessionRequested }
+        try {
+            runBlocking { preferences.setSessionRequested(true) }
+            // Simulate losing permission between a start request and service creation.
+            ui.runOnIdle {
+                app.startService(Intent(app, FirewallService::class.java).setAction(FirewallService.START))
+            }
+            ui.waitUntil(30000) { FirewallRuntime.state.value.phase == Phase.PermissionRequired }
+            check(FirewallRuntime.state.value.routed.isEmpty())
+            check(!runBlocking { preferences.settings.first().sessionRequested })
+        } finally {
+            runBlocking { preferences.setSessionRequested(previous) }
+            ui.runOnIdle { FirewallRuntime.publish(FirewallState()) }
+        }
     }
 
     @Test

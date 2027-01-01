@@ -44,6 +44,7 @@ data class HomeUiState(
 
 fun List<InstalledApp>.matching(search: String, filter: Filter, rules: Rules): List<InstalledApp> {
     val term = search.trim()
+    if (term.isEmpty() && filter == Filter.All) return this
     return filter { app ->
         (app.label.contains(term, true) || app.packageName.contains(term, true)) && when (filter) {
             Filter.All -> true

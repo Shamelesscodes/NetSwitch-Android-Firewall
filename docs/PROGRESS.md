@@ -1,5 +1,15 @@
 # Progress
 
+## M7 engineering audit · 2027-01-01
+
+See the [audit](AUDIT.md) for findings, remediation, emulator measurements and residual risks. The [physical-device matrix](DEVICE_CHECKLIST.md#m7-physical-device-matrix) covers Android API 26–37 and vendor-specific checks. Physical validation remains outstanding.
+
+- Updated the checksum-pinned Gradle wrapper, bounded VPN update coalescing, guarded shutdown and permission loss, retired observed expired timers, handled network query failures, removed the automatic downloadable font request and reused unfiltered catalogs. Kept the selective discard VPN.
+- All 37 JVM tests passed, including sustained churn, network flapping, UID changes, authorization failure and retry, rule combinations and 3,000 synthetic applications. Debug, unsigned release and test APKs built. Debug and release lint reported zero errors and 11 version notices each. Lint initially could not resolve the AndroidX Startup provider referenced by the manifest. Declaring the same previously transitive Apache 2.0 dependency directly resolved it. Release APK inspection confirmed the permission list, backup exclusion and missing emoji initializer.
+- The first Gradle connected run passed 17 of 18 tests. The Wi-Fi edit timed out with a System UI hang. A retry hit a package installation timeout. The emulator also showed system service failures and Android killed several instrumented launches for slow startup. These incidents remain a cold-start check on physical hardware.
+- A fresh four-core API 36.1 emulator eventually ran the unchanged APKs via AndroidJUnitRunner in airplane mode. All 18 tests passed with zero ignored, including the earlier Wi-Fi edit failure. Both pipe samples showed 117 process descriptors before and after 50 cycles. See the audit for the limits of these observations.
+- No new end-to-end traffic or battery test was performed. The prior packet evidence is recorded under M2 and M3. Real IPv6, Private DNS, QUIC, existing sockets, sustained traffic, idle power, OEM restrictions and UI profiling remain open.
+
 ## M6 complete · 2027-01-01
 
 Added first-run VPN guidance, About and privacy, dynamic palettes, a service-backed status card, adaptive app controls, confirmation for bulk edits, and separate profile and schedule views. No new dependencies or permissions. The debug APK permission list was checked with aapt.

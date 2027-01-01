@@ -33,6 +33,8 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.coroutines.android)
     implementation(libs.datastore.preferences)
+    // The manifest customizes this already-transitive provider's initializer list.
+    implementation(libs.startup.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

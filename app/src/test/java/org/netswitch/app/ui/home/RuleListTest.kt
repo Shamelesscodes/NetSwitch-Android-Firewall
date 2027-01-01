@@ -16,6 +16,15 @@ class RuleListTest {
     private val rules = Rules().change(setOf("org.b", "org.z"), wifi = false)
         .change(setOf("org.z"), mobile = false)
 
+    @Test fun largeCatalogReusesAllResultsAndCombinesSearchWithRules() {
+        val catalog = List(3000) { InstalledApp("pkg.$it", "Label $it", it % 2 == 0) }
+        assertSame(catalog, catalog.matching("  ", Filter.All, rules))
+        val denied = catalog.filterIndexed { i, _ -> i % 3 == 0 }.mapTo(mutableSetOf()) { it.packageName }
+        val updated = Rules(denied, denied)
+        assertEquals(1000, catalog.matching("", Filter.Blocked, updated).size)
+        assertEquals(listOf("pkg.2997"), catalog.matching("LABEL 2997", Filter.Blocked, updated).map { it.packageName })
+    }
+
     @Test fun labelsSortIgnoringCaseWithPackageTieBreaker() {
         assertEquals(listOf("org.a", "org.b", "org.z"), apps.map { it.packageName })
     }

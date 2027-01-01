@@ -9,7 +9,7 @@
 | M4 | Durable user settings, rule restoration, VPN lifecycle recovery and opt-in reboot restoration |
 | M5 | Editable profiles, weekly schedules, per-app timers and Quick Settings controls |
 | M6 | Onboarding, accessible responsive layouts, status and rule controls, dynamic themes and privacy information |
-| M7 | Verify isolation, bypass, privacy, battery and memory on representative devices |
+| M7 | [Engineering audit](AUDIT.md), regression coverage and [physical-device verification matrix](DEVICE_CHECKLIST.md#m7-physical-device-matrix) |
 | M8 | Finalize licensing, reproducible release process, signing and distribution documentation |
 
 Each stage requires separate assignment. See [progress](PROGRESS.md) for verification status.

@@ -1,5 +1,16 @@
 # Verification
 
+## M7 audit reproduction
+
+Use the [audit](AUDIT.md) and [device matrix](DEVICE_CHECKLIST.md#m7-physical-device-matrix). Run the commands below on a disposable AVD with fresh app data and no existing VPN grant. The unapproved-service case skips if a firewall is running or consent already exists. Check skipped counts in the XML.
+
+- FirewallTest uses virtual time and fake builders. It covers 40 ms continuous changes, a cancellation before handoff, removal, new identities, authorization failure and retry. It does not measure Android route latency.
+- AutomationTest enumerates overlapping transport choices and checks expiry after deleting a scheduled profile. AutomationStoreTest checks pruning across a reload. RuleListTest includes 3,000 synthetic records.
+- ComponentSecurityTest checks installed binding permissions, component visibility, the font startup provider and unnecessary permissions. NavigationTest requests a service start without consent in the foreground and checks cleanup.
+- DiscardTunnelTest feeds a pipe, records whole-process CPU and PSS, and checks closure over 50 reader cycles. Search connected test logs for NetSwitchAudit. A pipe coalesces writes. It does not approximate packet-per-read cost, system networking or battery consumption. Process descriptor counts can include unrelated instrumentation resources.
+- Inspect the release APK with aapt dump permissions and aapt dump xmltree on AndroidManifest.xml. Check both default routes, synthetic DNS destinations and UID selection separately in VpnRoutes. Use the M2 procedure for packet probes.
+- Resolve the shipping graph with `./gradlew :app:dependencies --configuration releaseRuntimeClasspath`. Check for failed resolution, exclude constraint-only rows, follow version substitutions, deduplicate Maven group, artifact and version, and compare against current advisories. Review build tools separately. Check Gradle distribution and wrapper JAR hashes after any upgrade.
+
 ## Automated checks
 
 Run from the project root with the SDK and JDK configured as in the README.

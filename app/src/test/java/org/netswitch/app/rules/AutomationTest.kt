@@ -17,6 +17,38 @@ class AutomationTest {
         Schedule(id, LocalTime.of(start, 0), LocalTime.of(end, 0), weekdays,
             apps = if (profile == null) setOf("app") else emptySet(), profileId = profile)
 
+    @Test fun allOverlappingChoicesRespectTransportAndGlobalGate() {
+        for (left in RuleChoice.entries) for (right in RuleChoice.entries) {
+            val profiles = listOf(Profile("a", "A", mapOf("app" to left)),
+                Profile("b", "B", mapOf("app" to right)))
+            val config = Automation(profiles, schedules = listOf(window("1", "a"), window("2", "b")))
+            val policy = config.evaluate(Rules(), monday, utc)
+            val wifi = !left.wifi || !right.wifi
+            val mobile = !left.mobile || !right.mobile
+            for (network in DefaultTransport.entries) {
+                val expected = when (network) {
+                    DefaultTransport.Wifi -> wifi
+                    DefaultTransport.Cellular -> mobile
+                    else -> wifi && mobile
+                }
+                assertEquals(expected, "app" in policy.deniedOn(network, true))
+                assertTrue(policy.deniedOn(network, false).isEmpty())
+            }
+            assertEquals(policy, config.copy(schedules = config.schedules.reversed()).evaluate(Rules(), monday, utc))
+        }
+    }
+
+    @Test fun removingScheduledProfileDuringTimerRevealsUpdatedManualRuleAtExpiry() {
+        val original = Automation().save(Profile("p", "P", mapOf("app" to RuleChoice.Mobile)))
+            .save(window("once", "p")).setTemporary("app", RuleChoice.Allow, monday, Duration.ofMinutes(15))
+        val after = original.deleteProfile("p")
+        val manual = Rules(wifiDenied = setOf("app"))
+        val expiry = monday.plusSeconds(900)
+        assertFalse(after.evaluate(manual, expiry.minusNanos(1), utc).rules.hasDenials)
+        assertEquals(manual, after.evaluate(manual, expiry, utc).rules)
+        assertNull(after.nextBoundary(expiry, utc))
+    }
+
     @Test fun overnightBelongsToStartWeekdayAndEndIsExclusive() {
         val overnight = window("overnight", start = 22, end = 6)
         assertFalse(overnight.active(Instant.parse("2026-01-05T05:00:00Z"), utc))

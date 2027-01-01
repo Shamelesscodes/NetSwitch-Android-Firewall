@@ -21,8 +21,16 @@ internal class DefaultNetworkMonitor private constructor(context: Context) {
     val transport = callbackFlow {
         val handler = Handler(Looper.getMainLooper())
         val refresh = Runnable {
-            val network = manager.activeNetwork
-            val capabilities = network?.let(manager::getNetworkCapabilities)
+            val network: Network?
+            val capabilities: NetworkCapabilities?
+            try {
+                network = manager.activeNetwork
+                capabilities = network?.let(manager::getNetworkCapabilities)
+            } catch (_: RuntimeException) {
+                // Later callbacks run outside the flow's catch block.
+                trySend(DefaultTransport.Other)
+                return@Runnable
+            }
             trySend(classifyTransport(
                 hasDefault = network != null,
                 physical = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN) == true &&

@@ -1,10 +1,12 @@
 package org.netswitch.app.firewall
 
 import java.io.Closeable
-import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 
@@ -28,10 +30,17 @@ interface TunnelBuilder {
     fun establish(): Closeable
 }
 
-// Coalesce short handovers and edits, including a transient empty eligible set.
-@OptIn(FlowPreview::class)
-internal fun Flow<Plan>.settledPlans(): Flow<Plan> =
-    distinctUntilChanged().debounce(150L).distinctUntilChanged()
+// A trailing debounce can postpone enforcement indefinitely during sustained churn.
+// Keep only the latest plan per bounded window, including transient empty plans.
+internal fun Flow<Plan>.settledPlans(): Flow<Plan> = flow {
+    coroutineScope {
+        val pending = this@settledPlans.distinctUntilChanged().conflate().produceIn(this)
+        for (first in pending) {
+            delay(150)
+            emit(pending.tryReceive().getOrNull() ?: first)
+        }
+    }
+}.distinctUntilChanged()
 
 // A single collector owns all replacements. Conflate only pending work, never interrupt
 // a descriptor handoff when a newer rule arrives.
@@ -45,7 +54,7 @@ internal suspend fun runFirewall(
     var installed = emptyMap<String, Identity>()
     var current = FirewallState(Phase.Starting)
     try {
-        plans.settledPlans().conflate().first { plan ->
+        plans.settledPlans().first { plan ->
             if (tunnel != null && installed == plan.eligible) {
                 val next = current.copy(skipped = plan.requested - current.routed)
                 if (next != current) publish(next)

@@ -57,8 +57,7 @@ class FirewallService : VpnService() {
     private fun start(reason: StartReason) {
         try {
             if (prepare(this) != null) {
-                FirewallRuntime.permissionRequired()
-                stopSelf()
+                shutdown(Phase.PermissionRequired)
                 return
             }
             val manager = getSystemService(NotificationManager::class.java)
@@ -79,11 +78,11 @@ class FirewallService : VpnService() {
                     if (!preferences.settings.first().shouldStart(reason)) {
                         return@withContext FirewallState()
                     }
+                    attempted = true
                     if (reason != StartReason.User && hasDefaultVpn()) {
                         return@withContext FirewallState(Phase.PermissionRequired)
                     }
                     if (prepare(this@FirewallService) != null) throw SecurityException()
-                    attempted = true
                     if (reason == StartReason.User) preferences.setSessionRequested(true)
                     runSession()
                 }
@@ -134,7 +133,12 @@ class FirewallService : VpnService() {
                     }
                 },
                 publish = { state ->
-                    withContext(Dispatchers.Main.immediate) { if (!destroyed) show(state) }
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!destroyed && terminal == null) {
+                            if (state.phase == Phase.Waiting) generation.incrementAndGet()
+                            show(state)
+                        }
+                    }
                 },
                 stopping = {
                     withContext(NonCancellable + Dispatchers.Main.immediate) {
@@ -166,7 +170,7 @@ class FirewallService : VpnService() {
     }
 
     private fun shutdown(reason: Phase) {
-        if (terminal != null) return
+        if (destroyed || terminal != null) return
         terminal = reason
         val task = worker
         if (task == null) {

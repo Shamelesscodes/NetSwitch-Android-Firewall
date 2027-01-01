@@ -44,6 +44,94 @@ class FirewallTest {
 
     private suspend fun run() = runFirewall(plans.receiveAsFlow(), ::builder, { states += it }, {})
 
+    @Test fun flappingTransportKeepsFullBlocksAndSettlesOnLatestNetwork() = runTest {
+        val rules = Rules(setOf("both", "wifi"), setOf("both", "cell"))
+        val transport = MutableStateFlow(DefaultTransport.Wifi)
+        val task = launch {
+            runFirewall(transport.map { plan(*rules.deniedOn(it).toTypedArray()).copy(keepWatching = true) },
+                ::builder, { states += it }, {})
+        }
+        advanceTimeBy(151)
+        repeat(8) {
+            transport.value = DefaultTransport.Offline
+            advanceTimeBy(40)
+            transport.value = DefaultTransport.Cellular
+            advanceTimeBy(40)
+        }
+        advanceTimeBy(151)
+        assertTrue(states.all { "both" in it.routed })
+        assertEquals(setOf("both", "cell"), states.last().routed)
+        task.cancelAndJoin()
+    }
+
+    @Test fun sustainedChangesCannotStarveEnforcement() = runTest {
+        val task = launch { run() }
+        repeat(20) {
+            plans.send(plan("always", "changing$it"))
+            advanceTimeBy(40)
+        }
+        assertTrue(states.any { "always" in it.routed })
+        advanceTimeBy(151)
+        assertEquals(setOf("always", "changing19"), states.last().routed)
+        task.cancelAndJoin()
+        assertTrue(events.count { it.startsWith("open") } in 1..6)
+        assertEquals(events.count { it.startsWith("open") }, events.count { it.startsWith("close") })
+    }
+
+    @Test fun uninstallAndReinstallRebuildEvenWithSamePackageName() = runTest {
+        val task = launch { run() }
+        val original = plan("app").copy(keepWatching = true)
+        plans.send(original)
+        advanceTimeBy(151)
+        plans.send(original.copy(eligible = emptyMap()))
+        advanceTimeBy(151)
+        assertEquals(FirewallState(Phase.Waiting, skipped = setOf("app")), states.last())
+        plans.send(original.copy(eligible = mapOf("app" to Identity(11000, 2))))
+        advanceTimeBy(151)
+        plans.send(original.copy(eligible = mapOf("app" to Identity(11000, 3))))
+        advanceTimeBy(151)
+        task.cancelAndJoin()
+        assertEquals(List(3) { listOf("open app", "close app") }.flatten().sorted(), events.sorted())
+        assertEquals(Phase.Active, states.last().phase)
+    }
+
+    @Test fun revokedDuringHandoffClosesTunnelAndCanStartFresh() = runTest {
+        var revoked = false
+        val task = launch {
+            try {
+                runFirewall(plans.receiveAsFlow(), {
+                    if (events.isNotEmpty()) throw SecurityException()
+                    builder()
+                }, { states += it }, {})
+            } catch (_: SecurityException) {
+                revoked = true
+            }
+        }
+        plans.send(plan("a"))
+        advanceTimeBy(151)
+        plans.send(plan("b"))
+        advanceTimeBy(151)
+        task.join()
+        assertTrue(revoked)
+        assertEquals(listOf("open a", "close a"), events)
+        val retry = launch { run() }
+        plans.send(plan("b"))
+        advanceTimeBy(151)
+        assertEquals(setOf("b"), states.last().routed)
+        retry.cancelAndJoin()
+        assertEquals("close b", events.last())
+    }
+
+    @Test fun cancellationDuringHandoverWindowCancelsPendingChanges() = runTest {
+        val task = launch { run() }
+        plans.send(plan("a"))
+        advanceTimeBy(151)
+        plans.send(plan("b"))
+        advanceTimeBy(149)
+        task.cancelAndJoin()
+        assertEquals(listOf("open a", "close a"), events)
+    }
+
     @Test fun onlyBothDeniedAreEligible() {
         val rules = Rules(wifiDenied = setOf("wifi", "both"), mobileDenied = setOf("mobile", "both"))
         assertEquals(setOf("both"), rules.fullyBlocked)

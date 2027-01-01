@@ -1,5 +1,41 @@
 # Firewall physical-device checklist
 
+## M7 physical-device matrix
+
+All cells start **unverified**. Use a dedicated device and disposable accounts and apps. A passing emulator case does not close a physical-device cell. Record build, model, OS patch level, target SDK, network, elapsed time, outcome and redacted evidence per case. Classify each result as pass, fail, inconclusive or unavailable.
+
+| Android baseline | Required focus in addition to the common cases |
+| --- | --- |
+| 8.0–8.1 (26–27) | Notification channel, foreground startup deadline, IPv6 and reader cancellation on older kernels |
+| 9–10 (28–29) | Private DNS modes, VPN revocation, background restart and three-button insets |
+| 11 (30) | Package visibility, reinstall with a new UID, work profile separation |
+| 12–12L (31–32) | Foreground start restrictions, immutable notification actions, idle alarms and large screens |
+| 13 (33) | Denied notification permission, system Stop, tile start, reboot |
+| 14 (34) | Configured VPN foreground type, tile PendingIntent, revocation while waiting |
+| 15 (35) | Boot restrictions, force-stop and pending alarms, edge-to-edge |
+| 16 (36 including 36.1) | Repeat emulator observations on physical radios, dual SIM, network selection and idle |
+| 17 (37) | Target SDK behavior, foreground eligibility, LAN policy, tile and notification actions |
+
+| Device family | Additional test conditions to compare with stock settings |
+| --- | --- |
+| Pixel / AOSP | Reference behavior, Doze, restricted standby and network handover |
+| Samsung One UI | Sleeping and deep sleeping lists, power saving and reboot after unlock |
+| Xiaomi / Redmi / POCO | HyperOS or MIUI background start controls and task removal |
+| OnePlus / OPPO / realme | Background activity policy, standby optimization and overnight sleep |
+| vivo / iQOO | Background power restrictions and startup policy |
+| Motorola / low-memory Android | Memory pressure, process recreation and app standby |
+
+Run the common cases below on each available OS and at least one recent model per family. Record the actual settings offered by that firmware. Keep default settings as the baseline. Restore all changed options. No exemption is required by NetSwitch.
+
+### Common M7 protocol and performance cases
+
+1. Use separate blocked and control UIDs. For each IP family verify a reachable controlled endpoint before, during and after blocking. Collect server-side receive times and client results with fresh random request IDs. A failed baseline proves nothing. Repeat with Wi-Fi, cellular, dual connectivity, airplane mode and NAT64 where available.
+2. Test numeric TCP, UDP, negotiated QUIC with TCP fallback disabled, direct DNS over UDP and TCP, system resolver with fresh names and Private DNS off, automatic and strict. Check authoritative and resolver observations separately. Include app DoH, LAN, explicitly bound secondary networks and delegated downloads. Avoid capturing unrelated traffic.
+3. Keep connections open before changing rules. Compare pre-existing flows with new ones across enable, block, unblock, VPN replacement, handover, lost consent and Stop. Record timestamps for input, system route, last successful response and first recovery. Observe traffic during loss of service as well as steady state.
+4. Compare equal-duration screen-off runs with service off, waiting and active without traffic. Repeat three times at similar signal, charge, brightness and temperatures. Use battery historian or dumpsys batterystats deltas, CPU time and wakeups. Exclude charging and unrelated traffic. Do not extrapolate from emulator data.
+5. With a rate-limited test sender, compare CPU, PSS, open descriptors and reader count before load, during steady drops and after 100 stop/start and route swaps. Record throughput and system load. Use Perfetto and Compose Layout Inspector on a large catalog to compare idle, scroll, selection, search and package replacement. Record frame timing, recompositions and bitmap churn without retaining package names.
+
+
 ## M6 visual and accessibility review
 
 - On API 26 and a recent Android phone, check the first launch, Home, Profiles, Schedules, Settings and About in light and dark mode. Try different dynamic palettes and system theme changes. Check contrast, tap sizes, display cutouts and both gesture and button navigation.

@@ -20,6 +20,16 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.NetSwitch">
+        <!-- Use system glyphs. Avoid automatic requests to a downloadable font provider. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+                tools:node="remove" />
+        </provider>
         <!-- Android also grants systemExempted eligibility to configured VPNs.
              Lint models the exact-alarm alternative only. Never request alarm access. -->
         <service

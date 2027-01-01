@@ -32,6 +32,17 @@ internal class AutomationStore(context: Context) {
 
     val data = store.data.map { it[configuration]?.let(::decode) ?: starters }
 
+    // Re-read inside the transaction so an old expiry never erases a replacement timer.
+    suspend fun pruneExpired(now: Instant) {
+        store.edit { values ->
+            val current = values[configuration]?.let(::decode) ?: return@edit
+            val remaining = current.temporary.filterValues { it.expiresAt > now }
+            if (remaining.size != current.temporary.size) {
+                values[configuration] = encode(current.copy(temporary = remaining)).toString()
+            }
+        }
+    }
+
     suspend fun update(transform: (Automation) -> Automation) {
         store.edit { values ->
             val current = values[configuration]?.let(::decode) ?: starters

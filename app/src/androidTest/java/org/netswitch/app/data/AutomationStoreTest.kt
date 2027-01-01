@@ -24,6 +24,26 @@ import org.netswitch.app.rules.TemporaryRule
 import org.netswitch.app.scheduling.policies
 
 class AutomationStoreTest {
+    @Test fun pruningRetiresExpiredAccessAndKeepsNewerTimersAcrossReload() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val store = AutomationStore(context)
+        val original = store.data.first()
+        val now = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+        try {
+            store.update {
+                Automation().setTemporary("old", RuleChoice.Allow, now, Duration.ofMinutes(5))
+                    .setTemporary("new", RuleChoice.Block, now, Duration.ofHours(1))
+            }
+            store.pruneExpired(now.plusSeconds(300))
+            val restored = AutomationStore(context).data.first()
+            assertEquals(setOf("new"), restored.temporary.keys)
+            val manual = Rules(setOf("old"), setOf("old"))
+            assertEquals(setOf("old", "new"), restored.evaluate(manual, now, java.time.ZoneOffset.UTC).rules.fullyBlocked)
+        } finally {
+            store.update { original }
+        }
+    }
+
     @Test fun policyReappliesManualDenialWhenTemporaryAllowExpires() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val store = AutomationStore(context)
