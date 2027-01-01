@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -23,14 +24,18 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import org.netswitch.app.R
 import org.netswitch.app.data.PreferenceRules
+import org.netswitch.app.data.AutomationStore
 import org.netswitch.app.discovery.AndroidAppCatalog
 import org.netswitch.app.discovery.AppIcons
 import org.netswitch.app.ui.home.HomeScreen
 import org.netswitch.app.ui.home.HomeViewModel
 import org.netswitch.app.ui.profiles.ProfilesScreen
+import org.netswitch.app.ui.profiles.AutomationViewModel
 import org.netswitch.app.ui.settings.SettingsScreen
 import org.netswitch.app.data.ThemeMode
 import org.netswitch.app.data.UserSettings
+import org.netswitch.app.scheduling.policies
+import org.netswitch.app.vpn.FirewallRuntime
 
 private enum class Tab(@param:StringRes val label: Int, @param:DrawableRes val icon: Int) {
     Home(R.string.home, R.drawable.ic_home),
@@ -47,6 +52,14 @@ internal fun NetSwitchNavigation(
 ) {
     val controller = rememberNavController()
     val entry by controller.currentBackStackEntryAsState()
+    val context = LocalContext.current.applicationContext
+    val automation = viewModel { AutomationViewModel(AndroidAppCatalog(context), AutomationStore(context)) }
+    val tileStart by FirewallRuntime.tileStartRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(tileStart, entry) {
+        if (tileStart && entry != null && entry?.destination?.route != Tab.Home.name) {
+            controller.popBackStack(Tab.Home.name, inclusive = false)
+        }
+    }
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -72,14 +85,14 @@ internal fun NetSwitchNavigation(
     ) { padding ->
         NavHost(controller, startDestination = Tab.Home.name, modifier = Modifier.padding(padding)) {
             composable(Tab.Home.name) {
-                val context = LocalContext.current.applicationContext
                 val model = viewModel<HomeViewModel> {
-                    HomeViewModel(AndroidAppCatalog(context), PreferenceRules(context))
+                    val rules = PreferenceRules(context)
+                    HomeViewModel(AndroidAppCatalog(context), rules, context.policies(rules))
                 }
                 val icons = remember(context) { AppIcons(context) }
-                HomeScreen(model, icons, settings.sessionRequested)
+                HomeScreen(model, icons, settings.sessionRequested, automation)
             }
-            composable(Tab.Profiles.name) { ProfilesScreen() }
+            composable(Tab.Profiles.name) { ProfilesScreen(automation) }
             composable(Tab.Settings.name) {
                 SettingsScreen(settings, selectMode, setRestoreOnBoot, settingsError)
             }

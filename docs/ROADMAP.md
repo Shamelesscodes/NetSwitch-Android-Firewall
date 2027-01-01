@@ -7,7 +7,7 @@
 | M2 | Consent, foreground local VPN, dual-stack discard routing for full rules, serialized replacement and safe stop on empty selection |
 | M3 | Apply Wi-Fi and mobile rules on default-network changes and keep enabled sessions waiting when no rule matches |
 | M4 | Durable user settings, rule restoration, VPN lifecycle recovery and opt-in reboot restoration |
-| M5 | Scheduling, profiles and Quick Settings controls |
+| M5 | Editable profiles, weekly schedules, per-app timers and Quick Settings controls |
 | M6 | Accessibility, layout, copy and interaction polish |
 | M7 | Verify isolation, bypass, privacy, battery and memory on representative devices |
 | M8 | Finalize licensing, reproducible release process, signing and distribution documentation |

@@ -38,3 +38,11 @@ Service loss, replacement and revocation may restore ordinary networking. Existi
 - [ ] Switch to a second VPN with NetSwitch Active and again while Waiting. Verify detection if the other VPN is visible, revocation cleanup and a clear inactive status. Check work profiles and managed devices separately.
 - [ ] Use the notification to open Home and stop. Check that stop clears restart intent, with and without drawer permission where the OS exposes the action.
 - [ ] Check the Always-on opt-out on supported OS releases and the older Android 8.0 settings behavior. Leave lockdown off during ordinary use because it blocks bypass traffic.
+
+## M5 profiles, schedules and timers
+
+- [ ] Create, rename, edit, activate, duplicate and delete a profile. Verify deletion removes dependent schedules and that a profile entry set to Inherit uses the manual rule.
+- [ ] Run overlapping app and profile schedules with opposing permissions. Compare actual routing on Wi-Fi and mobile data. Check start-day selection and next-day end for overnight windows.
+- [ ] Check future schedules and expiry on a sleeping or idle device. Record timing delays. Change time zone, then reboot inside and outside a window with boot restoration enabled. Verify Android evaluates the current window once it restores the service.
+- [ ] Block and allow an app temporarily, replace its timer, and end a timer early. Let one expire after a scheduled or profile change and confirm the current lower rule takes over.
+- [ ] Add the tile on API 26, 34 and a current release. Test locked and unlocked taps, permission rejection, start, Waiting, Stop and updates when Home or Android Settings stops the service.

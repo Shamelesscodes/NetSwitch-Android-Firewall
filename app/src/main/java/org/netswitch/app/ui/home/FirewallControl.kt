@@ -25,9 +25,10 @@ import org.netswitch.app.firewall.Phase
 import org.netswitch.app.vpn.FirewallRuntime
 import org.netswitch.app.vpn.description
 import org.netswitch.app.vpn.visibleVpnNetworks
+import org.netswitch.app.vpn.sessionEnabled
 
 @Composable
-internal fun FirewallControl(status: FirewallState, hasBlocks: Boolean, ready: Boolean) {
+internal fun rememberFirewallStart(): () -> Unit {
     val context = LocalContext.current
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         // Denial hides the drawer entry but Android still requires the foreground notification.
@@ -45,7 +46,23 @@ internal fun FirewallControl(status: FirewallState, hasBlocks: Boolean, ready: B
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == Activity.RESULT_OK) start() else FirewallRuntime.permissionRequired()
     }
-    val running = status.phase == Phase.Active || status.phase == Phase.Reconfiguring || status.phase == Phase.Waiting
+    return {
+        try {
+            val request = VpnService.prepare(context)
+            if (request == null) start() else {
+                FirewallRuntime.permissionRequired()
+                consent.launch(request)
+            }
+        } catch (_: RuntimeException) {
+            FirewallRuntime.error()
+        }
+    }
+}
+
+@Composable
+internal fun FirewallControl(status: FirewallState, hasBlocks: Boolean, ready: Boolean, start: () -> Unit) {
+    val context = LocalContext.current
+    val running = status.phase.sessionEnabled
     val idle = status.phase != Phase.Starting && status.phase != Phase.Stopping
     val message = if (status.phase == Phase.Disabled && ready && !hasBlocks) {
         stringResource(R.string.vpn_empty)
@@ -67,19 +84,7 @@ internal fun FirewallControl(status: FirewallState, hasBlocks: Boolean, ready: B
                 checked = running,
                 enabled = running || (ready && hasBlocks && idle),
                 onCheckedChange = { enable ->
-                    if (!enable) {
-                        FirewallRuntime.stop()
-                    } else {
-                        try {
-                            val request = VpnService.prepare(context)
-                            if (request == null) start() else {
-                                FirewallRuntime.permissionRequired()
-                                consent.launch(request)
-                            }
-                        } catch (_: RuntimeException) {
-                            FirewallRuntime.error()
-                        }
-                    }
+                    if (enable) start() else FirewallRuntime.stop()
                 },
                 modifier = Modifier.semanticsLabel(stringResource(R.string.status)),
             )

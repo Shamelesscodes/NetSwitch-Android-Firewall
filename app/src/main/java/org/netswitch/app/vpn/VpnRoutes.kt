@@ -14,6 +14,7 @@ import org.netswitch.app.firewall.Identity
 import org.netswitch.app.firewall.Plan
 import org.netswitch.app.firewall.TunnelBuilder
 import org.netswitch.app.network.DefaultNetworkMonitor
+import org.netswitch.app.scheduling.policies
 
 @Suppress("DEPRECATION")
 private fun VpnService.identity(id: String): Identity? {
@@ -31,8 +32,8 @@ private fun VpnService.identity(id: String): Identity? {
 }
 
 internal fun VpnService.routePlans() = combine(
-    combine(PreferenceRules(this).rules, DefaultNetworkMonitor.get(this).transport) { rules, transport ->
-        rules.deniedOn(transport) to rules.hasDenials
+    combine(policies(PreferenceRules(this), wakeForBoundaries = true), DefaultNetworkMonitor.get(this).transport) { policy, transport ->
+        policy.deniedOn(transport, enabled = true) to policy.canEnable
     }.distinctUntilChanged(),
     AndroidAppCatalog(this).packageChanges,
 ) { (ids, hasRules), _ ->

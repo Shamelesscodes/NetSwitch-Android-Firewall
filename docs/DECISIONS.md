@@ -1,5 +1,9 @@
 # Decisions
 
+- **M5 precedence** — Keep the global switch authoritative. Temporary overrides win over scheduled rules, followed by the active profile and manual rules. Concurrent schedules combine denials. Apply the current lower-priority rule at timer expiry.
+- **M5 scheduling** — Use weekly wall time and one inexact wakeup alarm for the next boundary during a live session. Timer expiry uses an absolute timestamp. Boot restoration follows the M4 opt-in.
+- **M5 Quick Settings** — Stop uses the live service. Start enters Home through a private activity because VPN consent and a foreground service start may require visible UI.
+
 - **M4 configuration** — Keep the existing rule file and add separate user settings for theme, reboot opt-in and session intent. Only the service publishes live enforcement. Normal stop or a terminal service error clears session intent.
 - **M4 restoration** — Allow Android to recreate an interrupted session. Offer a separate opt-in for ordinary boot completion after unlock. Both recovery paths require existing VPN consent. Keep the Always-on opt-out because lockdown would prevent unselected apps from bypassing the discard tunnel.
 

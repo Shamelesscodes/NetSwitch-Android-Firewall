@@ -12,6 +12,7 @@ import org.netswitch.app.firewall.Phase
 internal object FirewallRuntime {
     private val status = MutableStateFlow(FirewallState())
     val state = status.asStateFlow()
+    val tileStartRequested = MutableStateFlow(false)
     var stopSession: (() -> Unit)? = null
 
     fun publish(value: FirewallState) {

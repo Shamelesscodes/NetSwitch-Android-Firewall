@@ -36,6 +36,7 @@ internal fun AppRow(
     onSelect: () -> Unit,
     onWifi: (Boolean) -> Unit,
     onMobile: (Boolean) -> Unit,
+    onTemporary: () -> Unit,
 ) {
     val icon by produceState<Bitmap?>(null, app, icons) { value = icons.load(app) }
     val status = when (rule.access) {
@@ -76,6 +77,7 @@ internal fun AppRow(
             NetworkSwitch(stringResource(R.string.wifi), app.label, rule.wifi, onWifi)
             NetworkSwitch(stringResource(R.string.mobile), app.label, rule.mobile, onMobile)
         }
+        TextButton(onClick = onTemporary) { Text(stringResource(R.string.temporary_action)) }
     }
 }
 

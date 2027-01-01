@@ -1,5 +1,15 @@
 # Progress
 
+## M5 complete · 2027-01-01
+
+Added editable starter profiles, one active profile, weekly schedules, per-app block and allow timers, and a Quick Settings control. Automation shares the existing discard VPN and runs within a user-enabled session.
+
+- Debug and release builds and all 29 JVM tests passed. The eight automation tests cover overnight windows, timezone and daylight-saving behavior, rule precedence, timer replacement and profile management. Debug and release lint reported zero errors and ten version notices each.
+- All eight connected Android tests passed on an API 36.1 emulator, including persistence of profiles, overnight schedules and temporary overrides.
+- A ninth connected test, run separately, observed the shared policy restore a manual denial when a temporary allow expired with the emulator awake.
+- A Quick Settings tile tap opened Android VPN consent, started the foreground session, and let the Wi-Fi denial route the expected test UID. Emulator system services restarted during the manual timer check. The full timer UI-to-tunnel path and the tile Stop action still need device verification.
+- Scheduling uses one inexact alarm while protection is enabled. Check timing under device idle, boot restoration and OEM battery restrictions using the [device checklist](DEVICE_CHECKLIST.md#m5-profiles-schedules-and-timers).
+
 ## M4 complete · 2026-12-30
 
 Theme and reboot opt-in persist separately from Wi-Fi and mobile rules. The service owns live enforcement state. A saved session request lets Android attempt recreation and permits opted-in boot restoration after unlock. Stop and revocation clear that request. Home reports an interrupted session as inactive and warns about visible VPN conflicts.

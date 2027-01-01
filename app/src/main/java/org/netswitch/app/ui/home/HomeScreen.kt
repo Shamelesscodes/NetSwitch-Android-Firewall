@@ -26,9 +26,12 @@ import org.netswitch.app.firewall.Phase
 import org.netswitch.app.network.DefaultNetworkMonitor
 import org.netswitch.app.network.DefaultTransport
 import org.netswitch.app.vpn.FirewallRuntime
+import org.netswitch.app.vpn.sessionEnabled
+import org.netswitch.app.ui.profiles.AutomationViewModel
+import org.netswitch.app.discovery.InstalledApp
 
 @Composable
-internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested: Boolean) {
+internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested: Boolean, automation: AutomationViewModel) {
     val live by FirewallRuntime.state.collectAsStateWithLifecycle()
     val firewall = if (live.phase == Phase.Disabled && sessionRequested) {
         FirewallState(Phase.Interrupted)
@@ -37,6 +40,18 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
     val network = remember(context) { DefaultNetworkMonitor.get(context) }
     val transport by network.transport.collectAsStateWithLifecycle()
     val state by model.uiState.collectAsStateWithLifecycle()
+    val automationFailed by automation.failed.collectAsStateWithLifecycle()
+    val tileStart by FirewallRuntime.tileStartRequested.collectAsStateWithLifecycle()
+    val requestStart = rememberFirewallStart()
+    var temporaryApp by remember { mutableStateOf<InstalledApp?>(null) }
+    LaunchedEffect(tileStart, state.loading, state.policy.canEnable) {
+        if (tileStart && !state.loading) {
+            FirewallRuntime.tileStartRequested.value = false
+            if (!state.failed && state.policy.canEnable && !firewall.phase.sessionEnabled &&
+                firewall.phase != Phase.Starting && firewall.phase != Phase.Stopping
+            ) requestStart()
+        }
+    }
     val input by model.controls.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     // Echo edits synchronously so fast keyboard events never wait for Flow collection.
@@ -58,8 +73,8 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        if (input.saveFailed) {
-            TextButton(onClick = model::dismissError) {
+        if (input.saveFailed || automationFailed) {
+            TextButton(onClick = { model.dismissError(); automation.clearError() }) {
                 Text(stringResource(R.string.save_error) + " " + stringResource(R.string.dismiss),
                     color = MaterialTheme.colorScheme.error)
             }
@@ -78,7 +93,7 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
                     }
                 }
                 if (input.detailsVisible) Text(stringResource(R.string.details))
-                FirewallControl(firewall, state.rules.hasDenials, !state.failed && !state.loading)
+                FirewallControl(firewall, state.policy.canEnable, !state.failed && !state.loading, requestStart)
                 OutlinedTextField(
                     value = query,
                     onValueChange = {
@@ -125,12 +140,19 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
             items(state.apps, key = { "app:" + it.packageName }) { app ->
                 val id = app.packageName
                 val rule = state.rules[id]
-                AppRow(app, icons, rule, id in firewall.routed, rule.isDeniedOn(transport), id in state.selected,
+                AppRow(app, icons, rule, id in firewall.routed, state.policy.rules[id].isDeniedOn(transport), id in state.selected,
                     onSelect = { model.select(id) },
                     onWifi = { model.change(setOf(id), wifi = it) },
-                    onMobile = { model.change(setOf(id), mobile = it) })
+                    onMobile = { model.change(setOf(id), mobile = it) },
+                    onTemporary = { temporaryApp = app })
                 HorizontalDivider()
             }
+        }
+    }
+    temporaryApp?.let { app ->
+        TemporaryDialog(app.label, { temporaryApp = null }) { choice, minutes ->
+            automation.temporary(app.packageName, choice, minutes)
+            temporaryApp = null
         }
     }
 }

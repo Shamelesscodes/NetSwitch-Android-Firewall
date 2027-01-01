@@ -1,12 +1,12 @@
 # Architecture
 
-## M4 runtime
+## M5 runtime
 
 One Android application module. MainActivity applies the selected palette and system bar contrast. It observes ThemeViewModel using lifecycle-aware StateFlow collection. The activity owns the theme selection so changing destinations preserves it. System default follows the device. Explicit Light and Dark choices last for the session.
 
 The Compose NavHost in `ui.navigation` is the source of truth for the selected bottom tab. Home is the root. Selecting another tab pops back to Home and restores that tab’s saved state. Repeated taps do nothing. Back from either sibling returns to Home.
 
-The Home destination owns HomeViewModel. It combines AppCatalog and RuleRepository flows with search, filter and selection state. HomeScreen observes immutable snapshots while started. Selection applies only to the displayed results. Search and filter changes clear it. Profiles has no state yet. Settings sends theme changes to the activity.
+The Home destination owns HomeViewModel. It combines AppCatalog, manual and resolved rule flows with search, filter and selection state. HomeScreen observes immutable snapshots while started. Selection applies only to displayed results. Search and filter changes clear it. Profiles edits persisted automation configuration. Settings sends theme changes to the activity.
 
 AndroidAppCatalog registers a package receiver before the initial scan. Add, removal, replacement and change events trigger conflated rescans. Collection ends with the screen and a new subscription rescans after missed events. PackageManager reads, label loading and locale-aware sorting run off the main thread. Equal names sort by package ID. System and updated system flags identify system apps. Shared UID labels reflect visible siblings only.
 
@@ -24,7 +24,7 @@ Absence from a scan may mean visibility changed. Removed packages leave the list
 
 ## Package map
 
-Under `org.netswitch.app`, `ui` contains shared layout, `navigation`, `theme`, `home`, `profiles` and `settings`. Scheduling is reserved for later work.
+Under `org.netswitch.app`, `ui` contains shared layout, `navigation`, `theme`, `home`, `profiles` and `settings`.
 
 | Package | Responsibility |
 | --- | --- |
@@ -82,7 +82,27 @@ The shared ConnectivityManager callback starts while Home or the service is coll
 
 The fallback preserves explicit both-network denials and avoids expanding a one-network denial to an unrecognized transport. A partial rule can allow traffic until Android identifies the new default.
 
-## Limits
+## Profiles, schedules and temporary rules
+
+An independent DataStore record holds editable profiles, one active profile ID, weekly schedules, and a time-limited override per app. Starter profiles contain no package names. A profile entry specifies both transport choices and can explicitly allow both. Omitting an app inherits its manual rule. Deleting a profile clears its activation and removes schedules pointing to it. Duplicating a profile copies its rules.
+
+| Priority | Rule |
+| --- | --- |
+| 1 | The global switch controls Android routing. Disabled means NetSwitch applies no block. |
+| 2 | The app’s current temporary choice replaces both transport choices. A new timer replaces the old one. |
+| 3 | Matching schedules replace the base choice for apps they name. Overlapping schedules combine denials per transport. A scheduled allow applies only if no other matching schedule denies that transport. |
+| 4 | The active profile supplies rules for apps it names. |
+| 5 | Manual application rules fill in the remaining apps. |
+
+When temporary access ends, the policy is recomputed at the current time. A previously replaced temporary rule cannot return. Home’s switches still edit manual rules. Its routing label reflects actual tunnel membership.
+
+Weekly schedules use the device time zone and local time. The start is inclusive and the end exclusive. For an overnight schedule, the weekday belongs to the start. Items with matching start and end times are rejected. Java time zone rules shift times in a daylight-saving gap forward and choose the earlier occurrence of a repeated wall time. A gap that collapses a window gives an empty window. Temporary durations store an absolute expiration instant that survives restarts and timezone changes. Manual clock changes can shift real elapsed duration.
+
+The app recomputes on time and timezone changes, configuration changes, process recreation and reboot restoration. While observing policy, awake execution delays only until the next boundary. The foreground VPN also keeps one inexact wakeup alarm for that boundary. It cancels the alarm on stop. Sleeps, idle throttling and delayed alarm delivery can delay enforcement, particularly across short windows. A wakeup reapplies the rule for the current time and does not replay missed windows. Schedules never start a disabled firewall. [Android alarms guide](https://developer.android.com/develop/background-work/services/alarms/schedule)
+
+The Quick Settings tile observes live service state while visible. Waiting represents an enabled session with no matching routes. Stop acts on that session directly. Start opens a private activity that forwards the request to Home, where Android consent and foreground start rules already apply. [Android TileService reference](https://developer.android.com/reference/android/service/quicksettings/TileService)
+
+## Routing limitations
 
 Android supports one active VPN per user. Lockdown can prevent unselected apps from bypassing the VPN. Shared UIDs are skipped. Delegated operations from other UIDs, system exemptions and traffic outside this profile cannot be controlled reliably. A full block also captures local IP traffic. New IP routes apply independently of the transport protocol. Existing connections may survive a change or require reconnecting. Service loss and revocation can restore ordinary networking. Device-specific DNS, IPv6, QUIC, handovers and power behavior need the [device checklist](DEVICE_CHECKLIST.md).
 

@@ -22,6 +22,8 @@ Inspect the packaged manifest too. Expect network state, foreground service, sys
 
 M4 adds `RecoveryPolicyTest` for the user, system-restart and reboot gates. The connected `ConfigurationPersistenceTest` reopens both DataStore files in new coroutine scopes to check durable settings, rules and Stop intent. `NavigationTest` verifies that a persisted request alone shows an interrupted session after recreation. The boot receiver requires RECEIVE_BOOT_COMPLETED. See the [device checklist](DEVICE_CHECKLIST.md#m4-restoration) for lifecycle behavior that requires an Android reboot or a second VPN.
 
+M5 adds `AutomationTest` for overnight and weekday behavior, DST and timezone changes, rule precedence, expiry and profile editing. The connected `AutomationStoreTest` checks the persisted profile, schedule and timer record and observes the shared policy at an awake timer expiry. For live VPN boundary tests, use a disposable app, enable the firewall with a future rule, and inspect actual UID routing before and after the next boundary. Compare tile status with the same routing state. See the [M5 device checklist](DEVICE_CHECKLIST.md#m5-profiles-schedules-and-timers).
+
 ```powershell
 & "$env:ANDROID_HOME\build-tools\36.0.0\aapt.exe" dump permissions app/build/outputs/apk/debug/app-debug.apk
 ```

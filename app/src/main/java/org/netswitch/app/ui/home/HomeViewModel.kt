@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -19,6 +21,7 @@ import org.netswitch.app.discovery.InstalledApp
 import org.netswitch.app.rules.Access
 import org.netswitch.app.rules.RuleRepository
 import org.netswitch.app.rules.Rules
+import org.netswitch.app.rules.Policy
 
 enum class Filter { All, Allowed, Partial, Blocked, System }
 
@@ -33,6 +36,7 @@ data class Controls(
 data class HomeUiState(
     val apps: List<InstalledApp> = emptyList(),
     val rules: Rules = Rules(),
+    val policy: Policy = Policy(Rules(), false),
     val selected: Set<String> = emptySet(),
     val loading: Boolean = true,
     val failed: Boolean = false,
@@ -52,14 +56,18 @@ fun List<InstalledApp>.matching(search: String, filter: Filter, rules: Rules): L
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class HomeViewModel(catalog: AppCatalog, private val repository: RuleRepository) : ViewModel() {
+class HomeViewModel(
+    catalog: AppCatalog,
+    private val repository: RuleRepository,
+    policy: Flow<Policy> = repository.rules.map { Policy(it, it.hasDenials) },
+) : ViewModel() {
     private val refresh = MutableStateFlow(0)
     private val input = MutableStateFlow(Controls())
     val controls = input.asStateFlow()
 
     private val source = refresh.flatMapLatest {
-        combine(catalog.apps, repository.rules) { apps, rules ->
-            HomeUiState(apps, rules, loading = false)
+        combine(catalog.apps, repository.rules, policy) { apps, rules, resolved ->
+            HomeUiState(apps, rules, policy = resolved, loading = false)
         }.onStart { emit(HomeUiState()) }
             .catch { emit(HomeUiState(loading = false, failed = true)) }
     }

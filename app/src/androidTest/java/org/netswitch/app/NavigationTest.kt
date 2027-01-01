@@ -69,7 +69,9 @@ class NavigationTest {
         control(R.string.home).assertIsSelected()
         control(R.string.show_details).performClick()
         control(R.string.profiles).performClick()
-        ui.onNodeWithText(ui.activity.getString(R.string.profiles_title)).assertIsDisplayed()
+        val starter = ui.activity.getString(R.string.starter_focus)
+        ui.waitUntil(15000) { ui.onAllNodes(hasText(starter)).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText(starter).assertIsDisplayed()
         control(R.string.settings).performClick()
         control(R.string.settings).performClick()
         control(R.string.system_default).assertIsSelected()
