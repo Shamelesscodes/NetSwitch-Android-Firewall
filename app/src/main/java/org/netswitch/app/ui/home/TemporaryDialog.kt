@@ -1,6 +1,9 @@
 package org.netswitch.app.ui.home
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,14 +23,14 @@ internal fun TemporaryDialog(label: String, onDismiss: () -> Unit, onSave: (Rule
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.temporary_title, label)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(choice == RuleChoice.Block, { choice = RuleChoice.Block },
                         label = { Text(stringResource(R.string.deny_all)) })
                     FilterChip(choice == RuleChoice.Allow, { choice = RuleChoice.Allow },
                         label = { Text(stringResource(R.string.allow_all)) })
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for ((duration, labelId) in durations) {
                         FilterChip(preset == duration, { preset = duration }, label = { Text(stringResource(labelId)) })
                     }

@@ -1,5 +1,13 @@
 # Firewall physical-device checklist
 
+## M6 visual and accessibility review
+
+- On API 26 and a recent Android phone, check the first launch, Home, Profiles, Schedules, Settings and About in light and dark mode. Try different dynamic palettes and system theme changes. Check contrast, tap sizes, display cutouts and both gesture and button navigation.
+- Try landscape, split screen, a tablet, large display scaling and 200% font. Open the keyboard in search, the profile picker, schedule times and custom timer. Check scrolling, wrapping and access to Save and Cancel.
+- With TalkBack, confirm heading order, app identity, manual switch labels and checked state, timer buttons, profile menus, selected weekdays and firewall announcements. Confirm keyboard and switch access.
+- With a disposable app, verify denied consent, waiting, active, interrupted and conflict states. Compare the live count to the routed packages while filtering and applying overrides. Check the empty search reset, error recovery and cancellations of bulk changes and deletions.
+
+
 Use a dedicated Android test device with a separate test profile. Starting NetSwitch can replace a VPN. Record any pre-existing VPN, Private DNS, always-on and lockdown settings. Restore them after testing. Do not test with essential services or sensitive accounts.
 
 Record device, OS/API, build revision, transport, IP families, test time, results, gaps and observed delays. Repeat on API 26, a current Android version, and at least one vendor build. Check Wi-Fi, cellular, IPv4-only, IPv6-only and dual-stack where available. An unavailable baseline is inconclusive.

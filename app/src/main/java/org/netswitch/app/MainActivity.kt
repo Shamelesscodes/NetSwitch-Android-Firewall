@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.netswitch.app.ui.navigation.NetSwitchNavigation
+import org.netswitch.app.ui.WelcomeScreen
 import org.netswitch.app.ui.theme.NetSwitchTheme
 import org.netswitch.app.data.UserPreferences
 import org.netswitch.app.ui.settings.SettingsViewModel
@@ -22,13 +23,18 @@ class MainActivity : ComponentActivity() {
             val model = viewModel { SettingsViewModel(UserPreferences(applicationContext)) }
             val settings by model.settings.collectAsStateWithLifecycle()
             val saveFailed by model.saveFailed.collectAsStateWithLifecycle()
-            val dark = settings.theme.isDark(isSystemInDarkTheme())
+            val current = settings ?: return@setContent
+            val dark = current.theme.isDark(isSystemInDarkTheme())
             LaunchedEffect(dark) {
                 val bars = SystemBarStyle.auto(0, 0x66000000) { dark }
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
             NetSwitchTheme(dark) {
-                NetSwitchNavigation(settings, model::select, model::restoreOnBoot, saveFailed)
+                if (current.onboarded) {
+                    NetSwitchNavigation(current, model::select, model::restoreOnBoot, saveFailed)
+                } else {
+                    WelcomeScreen(saveFailed, model::completeWelcome)
+                }
             }
         }
     }

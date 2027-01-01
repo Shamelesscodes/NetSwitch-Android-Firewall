@@ -1,8 +1,10 @@
 # Architecture
 
-## M5 runtime
+## M6 runtime
 
-One Android application module. MainActivity applies the selected palette and system bar contrast. It observes ThemeViewModel using lifecycle-aware StateFlow collection. The activity owns the theme selection so changing destinations preserves it. System default follows the device. Explicit Light and Dark choices last for the session.
+MainActivity observes SettingsViewModel and waits for DataStore before deciding whether to show the welcome screen. The completion flag is independent of VPN consent and session intent. The first-run explanation and Settings share the same privacy notes. Theme choices persist across launches. Android 12+ uses the dynamic light or dark palette. Older devices use the bundled palettes. System bars follow the selected appearance.
+
+Home derives its count from FirewallState.routed, independently of the filtered app list. Manual switches and filters still reflect stored rules. Live routing labels reflect service state even when a timer or schedule overrides a manual rule.
 
 The Compose NavHost in `ui.navigation` is the source of truth for the selected bottom tab. Home is the root. Selecting another tab pops back to Home and restores that tab’s saved state. Repeated taps do nothing. Back from either sibling returns to Home.
 

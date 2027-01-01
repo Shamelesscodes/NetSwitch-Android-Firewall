@@ -20,11 +20,53 @@ import org.netswitch.app.data.PreferenceRules
 import org.netswitch.app.data.ThemeMode
 import org.netswitch.app.data.UserPreferences
 import org.netswitch.app.discovery.AndroidAppCatalog
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 class NavigationTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun enterHome() {
+        val welcome = ui.activity.getString(R.string.welcome_action)
+        val home = ui.activity.getString(R.string.home)
+        ui.waitUntil(30000) {
+            ui.onAllNodes(hasText(welcome) or hasText(home)).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (ui.onAllNodes(hasText(welcome)).fetchSemanticsNodes().isNotEmpty()) {
+            ui.onNodeWithText(ui.activity.getString(R.string.vpn_explanation)).assertExists()
+            ui.onNodeWithText(welcome).performScrollTo().performClick()
+        }
+        ui.waitUntil(30000) { ui.onAllNodes(hasText(home)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun privacyIsAvailableAfterOnboarding() {
+        ui.onNodeWithText(ui.activity.getString(R.string.blocked_now, 0)).assertIsDisplayed()
+        control(R.string.settings).performClick()
+        control(R.string.about).performScrollTo().performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.privacy_body)).performScrollTo().assertIsDisplayed()
+        control(R.string.done).performScrollTo().performClick()
+        control(R.string.system_default).assertIsSelected()
+    }
+
+    @Test
+    fun scheduleEditorAndProfileDeletionCanBeCancelled() {
+        control(R.string.profiles).performClick()
+        val starter = ui.activity.getString(R.string.starter_focus)
+        ui.waitUntil(20000) { ui.onAllNodes(hasText(starter)).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription(ui.activity.getString(R.string.profile_actions, starter)).performScrollTo().performClick()
+        control(R.string.delete_item).performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.delete_profile_note)).assertExists()
+        control(R.string.cancel).performClick()
+        ui.onNodeWithText(starter).assertIsDisplayed()
+        control(R.string.schedules).performClick()
+        control(R.string.create_schedule).performScrollTo().performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.schedule_start)).assertExists()
+        control(R.string.cancel).performClick()
+        control(R.string.create_schedule).assertIsDisplayed()
+    }
 
     private fun control(label: Int) =
         ui.onNode(hasText(ui.activity.getString(label)) and hasClickAction())

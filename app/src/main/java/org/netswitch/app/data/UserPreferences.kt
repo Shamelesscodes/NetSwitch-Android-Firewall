@@ -23,6 +23,7 @@ data class UserSettings(
     val theme: ThemeMode = ThemeMode.System,
     val restoreOnBoot: Boolean = false,
     val sessionRequested: Boolean = false,
+    val onboarded: Boolean = false,
 )
 
 private val Context.userStore by preferencesDataStore("user_settings")
@@ -35,6 +36,7 @@ internal class UserPreferences(private val store: DataStore<Preferences>) {
             theme = ThemeMode.entries.firstOrNull { it.name == values[themeKey] } ?: ThemeMode.System,
             restoreOnBoot = values[bootKey] ?: false,
             sessionRequested = values[sessionKey] ?: false,
+            onboarded = values[welcomeKey] ?: false,
         )
     }
 
@@ -44,7 +46,10 @@ internal class UserPreferences(private val store: DataStore<Preferences>) {
 
     suspend fun setSessionRequested(requested: Boolean) { store.edit { it[sessionKey] = requested } }
 
+    suspend fun completeWelcome() { store.edit { it[welcomeKey] = true } }
+
     private companion object {
+        val welcomeKey = booleanPreferencesKey("welcome_complete")
         val themeKey = stringPreferencesKey("theme")
         val bootKey = booleanPreferencesKey("restore_on_boot")
         val sessionKey = booleanPreferencesKey("session_requested")

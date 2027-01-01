@@ -35,7 +35,6 @@
     <string name="active_timers">Temporary rules</string>
     <string name="timer_until">%1$s until %2$s</string>
     <string name="end_timer">End now</string>
-    <string name="temporary_action">Temporary rule</string>
     <string name="temporary_title">Temporary rule for %1$s</string>
     <string name="temporary_note">A new timer replaces the previous one for this app.</string>
     <string name="duration_15">15 min</string>
@@ -60,7 +59,7 @@
     <string name="network_offline">No default network · Both-network blocks only</string>
     <string name="network_other">Other or unknown network · Both-network blocks only</string>
     <string name="vpn_disabled">Disabled</string>
-    <string name="vpn_empty">Disabled · Add an app block rule first</string>
+    <string name="vpn_empty">Off</string>
     <string name="vpn_missing">Disabled · No eligible apps. Check missing or shared UID apps.</string>
     <string name="vpn_permission">Firewall inactive · VPN permission required</string>
     <string name="vpn_interrupted">Firewall inactive · Previous session interrupted</string>
@@ -108,4 +107,40 @@
     <string name="show_details">How it works</string>
     <string name="hide_details">Hide details</string>
     <string name="details">Home switches edit manual rules. Profiles, schedules and timers can override them. NetSwitch selects rules using the default network and drops routed traffic, including local IP traffic. Starting may replace another VPN. Shared UIDs and missing apps are skipped.</string>
+    <string name="welcome">Choose which apps can connect</string>
+    <string name="welcome_action">Choose apps</string>
+    <string name="vpn_why">Why Android asks for VPN access</string>
+    <string name="vpn_explanation">Android uses a local VPN to route blocked apps to NetSwitch. It discards their traffic on this device. Other apps connect directly.</string>
+    <string name="privacy_title">On-device processing</string>
+    <string name="privacy_body">NetSwitch uses no external VPN server. It never uploads traffic or decrypts HTTPS. Your rules stay on this device.</string>
+    <string name="session_title">Keep the firewall running</string>
+    <string name="session_body">Blocking needs an active local VPN service. Android normally allows one VPN at a time, so starting NetSwitch may disconnect another VPN.</string>
+    <string name="welcome_hint">Turn off Wi-Fi or mobile data for an app, then enable the firewall to request VPN access.</string>
+    <string name="about">About and privacy</string>
+    <string name="limits_title">What the rules cover</string>
+    <string name="limits_body">Rules follow the default network. Apps using a different network or switching connections can bypass a rule. Blocks also affect local network traffic. Android limits which apps are visible.</string>
+    <string name="privacy_local">NetSwitch stores rules, timers and preferences locally. It has no accounts, ads or analytics. Clearing app storage erases these settings.</string>
+    <string name="done">Done</string>
+    <string name="blocked_now">Blocked now · %1$d</string>
+    <string name="skipped_count">Skipped · %1$d</string>
+    <string name="active_status">Active</string>
+    <string name="first_rule">Turn off a network for any app to enable the firewall.</string>
+    <string name="reset_filters">Reset search and filters</string>
+    <string name="clear_query">Clear search</string>
+    <string name="profile_hint">Activate one profile to override manual rules. Timers and schedules take priority.</string>
+    <string name="empty_profiles">Create a profile to switch several app rules at once.</string>
+    <string name="empty_schedules">Set a weekly time for a profile or a group of apps.</string>
+    <string name="schedule_hint">Uses local time while the firewall is on. Android may delay changes during sleep.</string>
+    <string name="choose_days">Choose at least one day.</string>
+    <string name="same_time">Choose different start and end times.</string>
+    <string name="profile_actions">Actions for %1$s</string>
+    <string name="profile_rule">Rule for %1$s</string>
+    <string name="no_rules">No app rules yet</string>
+    <plurals name="confirm_bulk">
+        <item quantity="one">Change rules for %1$d app?</item>
+        <item quantity="other">Change rules for %1$d apps?</item>
+    </plurals>
+    <string name="apply_changes">Apply changes</string>
+    <string name="app_groups">App groups</string>
+    <string name="edit_schedule">Edit schedule</string>
 </resources>

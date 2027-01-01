@@ -4,14 +4,16 @@ NetSwitch is a no-root Android firewall. A local VPN drops packets from selected
 
 ## Using NetSwitch
 
+On first launch, read the local VPN explanation and tap **Choose apps**. This opens Home without requesting permission. Revisit the explanation under **Settings → About and privacy**. Android 12 and later use system dynamic colors. Choose System default, Light or Dark under Appearance.
+
 1. Search visible apps by label or package name. Turn off Wi-Fi, mobile data or both for an app. To edit several apps, select them and choose **Edit rules**.
 2. Turn on **Local firewall**. Starting may replace another VPN in the current Android profile. Accept the Android VPN prompt. Notification access makes the ongoing Stop action visible.
-3. Check the default network and each app’s routing label. **Currently blocked** means the app is routed into the discard tunnel. Filters describe saved rules. Missing and shared-UID packages are skipped.
+3. Check **Blocked now** for the total number of packages currently routed into the tunnel, independent of search and filters. Check the default network and each app’s routing label. **Currently blocked** means the app is routed into the discard tunnel. Filters describe saved rules. Missing and shared-UID packages are skipped.
 4. Stop with the main switch or notification. If the current network has no eligible blocks, NetSwitch waits without a tunnel and resumes when a rule matches. If there are no existing or future blocks, the service stops.
 
-Use **Profiles** to activate, rename, edit, duplicate or delete a rule set. The four starter profiles are empty so you can pick apps from your own device. Schedule selected apps or a profile by local time and weekday. If the end is earlier than the start, the schedule ends the following day.
+Use **Profiles** to activate, rename, edit, duplicate or delete a rule set. The four starter profiles are empty so you can pick apps from your own device. Under **Profiles → Schedules**, schedule selected apps or a profile by local time and weekday. If the end is earlier than the start, the schedule ends the following day.
 
-Use **Temporary rule** on an app to block or allow both networks for 15 minutes, 30 minutes, one hour or a custom number of minutes. **Profiles** shows running timers and offers **End now**. Add **Local firewall** from Quick Settings to stop the session or start from Home, where Android can request VPN consent.
+Tap the clock icon beside an app to block or allow both networks for 15 minutes, 30 minutes, one hour or a custom number of minutes. **Profiles** shows running timers and offers **End now**. Add **Local firewall** from Quick Settings to stop the session or start from Home, where Android can request VPN consent.
 
 Schedules and timers work within an enabled firewall session. Android can delay background boundaries. When a timer expires, the rules that apply at that moment take over. [Precedence and timing](docs/ARCHITECTURE.md#profiles-schedules-and-temporary-rules)
 

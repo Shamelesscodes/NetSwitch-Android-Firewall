@@ -1,5 +1,15 @@
 # Progress
 
+## M6 complete · 2027-01-01
+
+Added first-run VPN guidance, About and privacy, dynamic palettes, a service-backed status card, adaptive app controls, confirmation for bulk edits, and separate profile and schedule views. No new dependencies or permissions. The debug APK permission list was checked with aapt.
+
+- Debug, unsigned release and Android test APKs built. All 29 JVM tests passed. Both lint reports have zero errors and ten version notices each. The final checks included a modifier default cleanup and plural resources for bulk confirmation. Connected tests ran before those two lint fixes.
+- All 11 Android tests passed on an API 36.1 emulator, including six Compose tests. After final icon and row spacing adjustments, the app-editing test passed again on the rebuilt APK.
+- The emulator System UI initially stopped responding and recovered. Visual checks covered light onboarding and Home at 720 × 1600, the revised dark Home at the same size, and dark Profiles, empty Schedules, Settings and About at 480 × 960.
+- Physical-device review remains for live firewall states, populated schedules, editor dialogs, large fonts, TalkBack, keyboard interaction, older Android palettes and larger screens. See the [M6 checklist](DEVICE_CHECKLIST.md#m6-visual-and-accessibility-review).
+
+
 ## M5 complete · 2027-01-01
 
 Added editable starter profiles, one active profile, weekly schedules, per-app block and allow timers, and a Quick Settings control. Automation shares the existing discard VPN and runs within a user-enabled session.

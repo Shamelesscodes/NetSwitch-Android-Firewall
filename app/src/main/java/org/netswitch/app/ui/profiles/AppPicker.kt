@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.netswitch.app.R
+import org.netswitch.app.ui.home.semanticsLabel
 import org.netswitch.app.discovery.InstalledApp
 import org.netswitch.app.rules.RuleChoice
 
@@ -43,6 +44,7 @@ internal fun AppPicker(
     }
     OutlinedTextField(search, { search = it }, singleLine = true,
         label = { Text(stringResource(R.string.search)) }, modifier = Modifier.fillMaxWidth())
+    if (filtered.isEmpty()) Text(stringResource(if (search.isBlank()) R.string.no_apps else R.string.no_matches))
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 180.dp)) {
         items(filtered.keys.toList(), key = { it }) { id ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,10 +59,10 @@ internal fun AppPicker(
 }
 
 @Composable
-internal fun ChoiceMenu(choice: RuleChoice?, onChoice: (RuleChoice?) -> Unit) {
+internal fun ChoiceMenu(id: String, choice: RuleChoice?, onChoice: (RuleChoice?) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { menu = true }) {
+        TextButton(onClick = { menu = true }, modifier = Modifier.semanticsLabel(stringResource(R.string.profile_rule, id))) {
             Text(choice?.label() ?: stringResource(R.string.inherit_rule))
         }
         DropdownMenu(menu, { menu = false }) {

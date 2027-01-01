@@ -32,15 +32,19 @@ M5 adds `AutomationTest` for overnight and weekday behavior, DST and timezone ch
 
 Use a disposable emulator or a designated test device. Record API level and whether the target was virtual or physical.
 
-1. Launch NetSwitch and check that the switch is disabled before any saved denial. Expect no permission prompt until a start request.
+1. On a fresh install read the welcome screen, choose apps and confirm no system consent prompt appears. Reopen the app and check that Home opens directly. Launch NetSwitch and check that the switch is disabled before any saved denial. Expect no permission prompt until a start request.
 2. Tap “How it works” and check the explanation. Rotate with details open and verify the state survives. Tap “Hide details” and confirm it collapses.
-3. Open Profiles, then Settings. Tap Settings again. Verify Back returns directly to Home. Check that Profiles displays an empty state.
-4. Verify System default follows the device. Switch to Light and Dark and check contrast, including the system bars. Rotate and switch tabs. A fresh process should default to the device setting.
+3. Open Profiles, then Settings. Tap Settings again. Verify Back returns directly to Home. Check the four editable starter profiles, open Schedules and cancel an edit. Check Settings → About and privacy.
+4. Verify System default follows the device. Switch to Light and Dark and check contrast, including the system bars. Rotate and switch tabs. A fresh process should remember the chosen mode.
 5. Check large fonts, screen reader order, landscape and system bar insets. Check API 26 and API 37.
 6. Compare visible launcher apps and automatically visible system apps with the device. Do not require a complete inventory. Search by label and package, including mixed case. Check empty results, system badges and shared UID labels where available.
 7. Install, replace with a changed label or icon and remove a disposable launcher app while Home is open. Repeat while backgrounded. Confirm the list updates, selections target visible IDs only and update preferences survive.
 8. Change both switches independently. Check Allowed, Partial and Blocked filters. Select all in a filtered list and edit a single network. Confirm unrelated rules remain unchanged. Force-stop, relaunch and verify individual choices persist and the firewall reports an inactive or interrupted session.
 9. On a device with hundreds of apps, profile search, scrolling, icon churn and memory. A bulk unit test is not a rendering benchmark.
+
+## M6 interface checks
+
+NavigationTest enters Home through the welcome screen when present. It checks the inactive count and privacy page, cancels profile deletion and schedule creation, and exercises navigation, theme persistence and rule editing. ConfigurationPersistenceTest reopens the welcome flag. See the device checklist for visual and accessibility checks.
 
 ## M2 emulator comparison
 

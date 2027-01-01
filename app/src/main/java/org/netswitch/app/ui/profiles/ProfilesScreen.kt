@@ -1,12 +1,13 @@
 package org.netswitch.app.ui.profiles
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,7 +21,6 @@ import org.netswitch.app.R
 import org.netswitch.app.discovery.InstalledApp
 import org.netswitch.app.rules.Automation
 import org.netswitch.app.rules.Profile
-import org.netswitch.app.rules.Schedule
 import org.netswitch.app.ui.ScreenContent
 
 @Composable
@@ -35,9 +35,23 @@ internal fun ProfilesScreen(model: AutomationViewModel) {
         if (configuration == null) {
             if (!failed) CircularProgressIndicator()
         } else {
-            ProfileList(configuration, apps, model)
-            HorizontalDivider()
-            ScheduleList(configuration, apps, model)
+            var schedules by rememberSaveable { mutableStateOf(false) }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                listOf(R.string.app_groups, R.string.schedules).forEachIndexed { index, label ->
+                    SegmentedButton(
+                        selected = schedules == (index == 1),
+                        onClick = { schedules = index == 1 },
+                        shape = SegmentedButtonDefaults.itemShape(index, 2),
+                    ) { Text(stringResource(label)) }
+                }
+            }
+            if (schedules) {
+                ScheduleList(configuration, apps, model)
+            } else {
+                Text(stringResource(if (configuration.profiles.isEmpty()) R.string.empty_profiles else R.string.profile_hint),
+                    style = MaterialTheme.typography.bodyMedium)
+                ProfileList(configuration, apps, model)
+            }
             val now by produceState(Instant.now(), configuration.temporary) {
                 while (true) {
                     val snapshot = Instant.now()
@@ -78,27 +92,42 @@ private fun ProfileList(config: Automation, apps: List<InstalledApp>, model: Aut
     }
     for (profile in config.profiles) {
         val active = config.activeProfile == profile.id
-        ElevatedCard {
-            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+        val palette = MaterialTheme.colorScheme
+        Card(colors = CardDefaults.cardColors(
+            containerColor = if (active) palette.primaryContainer else palette.surfaceContainerLow,
+        )) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(profile.name, style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.profile_count, profile.rules.size))
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    TextButton(onClick = {
+                Text(if (profile.rules.isEmpty()) stringResource(R.string.no_rules)
+                    else stringResource(R.string.profile_count, profile.rules.size),
+                    style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilledTonalButton(onClick = {
                         model.update { current ->
                             if (current.profiles.none { it.id == profile.id }) current
                             else current.copy(activeProfile = if (active) null else profile.id)
                         }
                     }) { Text(stringResource(if (active) R.string.deactivate_profile else R.string.activate_profile)) }
                     TextButton(onClick = { editor = profile }) { Text(stringResource(R.string.edit_profile)) }
-                    val copyName = stringResource(R.string.copy_profile_name, profile.name)
-                    TextButton(onClick = {
-                        duplicate = profile.id
-                        val name = generateSequence(1) { it + 1 }.map {
-                            if (it == 1) copyName else "$copyName $it"
-                        }.first { candidate -> config.profiles.none { it.name.equals(candidate, true) } }
-                        editor = profile.copy(id = UUID.randomUUID().toString(), name = name)
-                    }) { Text(stringResource(R.string.duplicate_profile)) }
-                    TextButton(onClick = { removing = profile }) { Text(stringResource(R.string.delete_item)) }
+                    Box {
+                        var expanded by remember(profile.id) { mutableStateOf(false) }
+                        IconButton(onClick = { expanded = true }) {
+                            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.profile_actions, profile.name))
+                        }
+                        DropdownMenu(expanded, { expanded = false }) {
+                            val copyName = stringResource(R.string.copy_profile_name, profile.name)
+                            DropdownMenuItem(text = { Text(stringResource(R.string.duplicate_profile)) }, onClick = {
+                                expanded = false
+                                duplicate = profile.id
+                                val name = generateSequence(1) { it + 1 }.map {
+                                    if (it == 1) copyName else "$copyName $it"
+                                }.first { candidate -> config.profiles.none { it.name.equals(candidate, true) } }
+                                editor = profile.copy(id = UUID.randomUUID().toString(), name = name)
+                            })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.delete_item), color = palette.error) },
+                                onClick = { expanded = false; removing = profile })
+                        }
+                    }
                 }
             }
         }
@@ -139,7 +168,7 @@ private fun ProfileEditor(
                     singleLine = true, isError = repeatedName)
                 if (repeatedName) Text(stringResource(R.string.profile_existing_name))
                 AppPicker(apps, rules.keys) { id ->
-                    ChoiceMenu(rules[id]) { choice ->
+                    ChoiceMenu(id, rules[id]) { choice ->
                         rules = if (choice == null) rules - id else rules + (id to choice)
                     }
                 }

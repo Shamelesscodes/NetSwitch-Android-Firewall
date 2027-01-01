@@ -16,8 +16,12 @@ import org.netswitch.app.data.UserSettings
 internal class SettingsViewModel(private val preferences: UserPreferences) : ViewModel() {
     private val failed = MutableStateFlow(false)
     val saveFailed = failed.asStateFlow()
-    val settings = preferences.settings.catch { failed.value = true }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, UserSettings())
+    val settings = preferences.settings.catch {
+        failed.value = true
+        emit(UserSettings(onboarded = true))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun completeWelcome() = edit { preferences.completeWelcome() }
 
     fun select(mode: ThemeMode) = edit { preferences.setTheme(mode) }
     fun restoreOnBoot(enabled: Boolean) = edit { preferences.setRestoreOnBoot(enabled) }

@@ -1,6 +1,11 @@
 package org.netswitch.app.ui.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,18 +66,12 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
     }
     BackHandler(state.selected.isNotEmpty()) { model.clear() }
     Column(Modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
-            Text(
-                stringResource(when (transport) {
-                    DefaultTransport.Wifi -> R.string.network_wifi
-                    DefaultTransport.Cellular -> R.string.network_cellular
-                    DefaultTransport.Offline -> R.string.network_offline
-                    DefaultTransport.Other -> R.string.network_other
-                }),
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+        val networkLabel = stringResource(when (transport) {
+            DefaultTransport.Wifi -> R.string.network_wifi
+            DefaultTransport.Cellular -> R.string.network_cellular
+            DefaultTransport.Offline -> R.string.network_offline
+            DefaultTransport.Other -> R.string.network_other
+        })
         if (input.saveFailed || automationFailed) {
             TextButton(onClick = { model.dismissError(); automation.clearError() }) {
                 Text(stringResource(R.string.save_error) + " " + stringResource(R.string.dismiss),
@@ -83,17 +82,21 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
         LazyColumn(
             modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "header") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.app_name), Modifier.weight(1f),
+                    Text(stringResource(R.string.app_name), Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.headlineMedium)
                     TextButton(onClick = model::toggleDetails) {
                         Text(stringResource(if (input.detailsVisible) R.string.hide_details else R.string.show_details))
                     }
                 }
-                if (input.detailsVisible) Text(stringResource(R.string.details))
-                FirewallControl(firewall, state.policy.canEnable, !state.failed && !state.loading, requestStart)
+                AnimatedVisibility(input.detailsVisible) {
+                    Text(stringResource(R.string.details), Modifier.padding(bottom = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+                FirewallControl(firewall, networkLabel, state.policy.canEnable, !state.failed && !state.loading, requestStart)
                 OutlinedTextField(
                     value = query,
                     onValueChange = {
@@ -104,9 +107,16 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     label = { Text(stringResource(R.string.search)) },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+                    trailingIcon = if (query.isEmpty()) null else ({
+                        IconButton(onClick = { query = ""; model.search("") }) {
+                            Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.clear_query))
+                        }
+                    }),
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Filter.entries.forEach { filter ->
                         val label = when (filter) {
                             Filter.All -> R.string.all
@@ -127,9 +137,17 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
                         Text(stringResource(R.string.load_error))
                         TextButton(onClick = model::retry) { Text(stringResource(R.string.retry)) }
                     }
-                    state.apps.isEmpty() -> Text(stringResource(
-                        if (input.search.isBlank() && input.filter == Filter.All) R.string.no_apps else R.string.no_matches
-                    ))
+                    state.apps.isEmpty() -> {
+                        val unfiltered = input.search.isBlank() && input.filter == Filter.All
+                        Text(stringResource(if (unfiltered) R.string.no_apps else R.string.no_matches))
+                        TextButton(onClick = {
+                            if (unfiltered) model.retry() else {
+                                query = ""
+                                model.search("")
+                                model.filter(Filter.All)
+                            }
+                        }) { Text(stringResource(if (unfiltered) R.string.retry else R.string.reset_filters)) }
+                    }
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.visible_count, state.apps.size), Modifier.weight(1f),
                             style = MaterialTheme.typography.titleSmall)
@@ -145,7 +163,6 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
                     onWifi = { model.change(setOf(id), wifi = it) },
                     onMobile = { model.change(setOf(id), mobile = it) },
                     onTemporary = { temporaryApp = app })
-                HorizontalDivider()
             }
         }
     }
@@ -160,6 +177,20 @@ internal fun HomeScreen(model: HomeViewModel, icons: AppIcons, sessionRequested:
 @Composable
 private fun SelectionBar(state: HomeUiState, model: HomeViewModel) {
     var expanded by remember { mutableStateOf(false) }
+    var pending by remember(state.selected) { mutableStateOf<Triple<Int, Boolean?, Boolean?>?>(null) }
+    pending?.let { (label, wifi, mobile) ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(pluralStringResource(R.plurals.confirm_bulk, state.selected.size, state.selected.size)) },
+            text = { Text(stringResource(label)) },
+            confirmButton = {
+                TextButton(onClick = { pending = null; model.applySelection(wifi, mobile) }) {
+                    Text(stringResource(R.string.apply_changes))
+                }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.selected_count, state.selected.size), Modifier.weight(1f))
         TextButton(onClick = model::clear) { Text(stringResource(R.string.clear)) }
@@ -169,7 +200,8 @@ private fun SelectionBar(state: HomeUiState, model: HomeViewModel) {
                 for ((label, wifi, mobile) in bulkChoices) {
                     DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
                         expanded = false
-                        model.applySelection(wifi, mobile)
+                        if (state.selected.size > 1) pending = Triple(label, wifi, mobile)
+                        else model.applySelection(wifi, mobile)
                     })
                 }
             }

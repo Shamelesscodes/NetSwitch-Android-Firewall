@@ -12,6 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,42 +53,59 @@ internal fun AppRow(
         deniedByCurrentRule -> R.string.vpn_saved
         else -> R.string.vpn_bypass
     }
-    Column(Modifier.padding(vertical = 10.dp)) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.clip(MaterialTheme.shapes.large)
+        .background(if (selected) colors.secondaryContainer else colors.surfaceContainerLow)
+        .padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
                 val bitmap = icon
                 if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = null)
                 else Text(app.label.take(1))
             }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium)
-                Text(app.packageName, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val labels = listOfNotNull(
-                    stringResource(status),
-                    stringResource(effective),
-                    if (app.system) stringResource(R.string.system) else null,
-                    if (app.sharedUid) stringResource(R.string.shared_uid) else null,
-                )
-                Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelMedium,
-                    color = if (routed) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.primary)
+            Text(app.label, Modifier.weight(1f).padding(horizontal = 10.dp),
+                maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+            IconButton(onClick = onTemporary) {
+                Icon(painterResource(R.drawable.ic_timer), stringResource(R.string.temporary_title, app.label))
             }
             Checkbox(selected, { onSelect() }, Modifier.semanticsLabel(stringResource(R.string.select_app, app.label)))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            NetworkSwitch(stringResource(R.string.wifi), app.label, rule.wifi, onWifi)
-            NetworkSwitch(stringResource(R.string.mobile), app.label, rule.mobile, onMobile)
+        Text(app.packageName, style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val labels = listOfNotNull(
+            stringResource(status),
+            stringResource(effective),
+            if (app.system) stringResource(R.string.system) else null,
+            if (app.sharedUid) stringResource(R.string.shared_uid) else null,
+        )
+        Text(labels.joinToString(" · "), style = MaterialTheme.typography.labelMedium,
+            color = if (routed) colors.error else colors.primary)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val stacked = maxWidth < 300.dp * LocalDensity.current.fontScale
+            val wifi = stringResource(R.string.wifi)
+            val mobile = stringResource(R.string.mobile)
+            if (stacked) {
+                Column {
+                    NetworkSwitch(wifi, app.label, rule.wifi, onWifi)
+                    NetworkSwitch(mobile, app.label, rule.mobile, onMobile)
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    NetworkSwitch(wifi, app.label, rule.wifi, onWifi, Modifier.weight(1f))
+                    NetworkSwitch(mobile, app.label, rule.mobile, onMobile, Modifier.weight(1f))
+                }
+            }
         }
-        TextButton(onClick = onTemporary) { Text(stringResource(R.string.temporary_action)) }
     }
 }
 
 @Composable
-private fun RowScope.NetworkSwitch(label: String, name: String, allowed: Boolean, change: (Boolean) -> Unit) {
+private fun NetworkSwitch(
+    label: String, name: String, allowed: Boolean, change: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
             .toggleable(allowed, role = Role.Switch, onValueChange = change)
             .semanticsLabel(stringResource(R.string.network_permission, label, name)),
         verticalAlignment = Alignment.CenterVertically,

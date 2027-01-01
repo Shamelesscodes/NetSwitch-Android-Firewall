@@ -1,5 +1,7 @@
 # Decisions
 
+- **M6** — Show one scrollable introduction before entering Home. Only an explicit firewall start can initiate VPN consent. Keep the explanation accessible through Settings. Confirm multi-app edits and deletion of profiles and schedules. Keep single-app switches immediately reversible.
+
 - **M5 precedence** — Keep the global switch authoritative. Temporary overrides win over scheduled rules, followed by the active profile and manual rules. Concurrent schedules combine denials. Apply the current lower-priority rule at timer expiry.
 - **M5 scheduling** — Use weekly wall time and one inexact wakeup alarm for the next boundary during a live session. Timer expiry uses an absolute timestamp. Boot restoration follows the M4 opt-in.
 - **M5 Quick Settings** — Stop uses the live service. Start enters Home through a private activity because VPN consent and a foreground service start may require visible UI.

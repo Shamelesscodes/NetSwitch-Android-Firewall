@@ -3,6 +3,7 @@ package org.netswitch.app.ui.navigation
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -83,7 +84,7 @@ internal fun NetSwitchNavigation(
             }
         },
     ) { padding ->
-        NavHost(controller, startDestination = Tab.Home.name, modifier = Modifier.padding(padding)) {
+        NavHost(controller, startDestination = Tab.Home.name, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable(Tab.Home.name) {
                 val model = viewModel<HomeViewModel> {
                     val rules = PreferenceRules(context)

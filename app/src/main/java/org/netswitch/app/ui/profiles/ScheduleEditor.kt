@@ -1,6 +1,5 @@
 package org.netswitch.app.ui.profiles
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +14,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import java.util.UUID
 import org.netswitch.app.R
+import org.netswitch.app.ui.home.semanticsLabel
 import org.netswitch.app.discovery.InstalledApp
 import org.netswitch.app.rules.Automation
 import org.netswitch.app.rules.Profile
@@ -25,18 +25,22 @@ internal fun ScheduleList(config: Automation, apps: List<InstalledApp>, model: A
     var editing by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Schedule?>(null) }
     var removing by remember { mutableStateOf<Schedule?>(null) }
-    Text(stringResource(R.string.schedules), style = MaterialTheme.typography.titleLarge)
+    Text(stringResource(R.string.schedule_hint), style = MaterialTheme.typography.bodyMedium)
+    if (config.schedules.isEmpty()) Text(stringResource(R.string.empty_schedules))
     Button(onClick = { selected = null; editing = true }) { Text(stringResource(R.string.create_schedule)) }
     for (schedule in config.schedules) {
         val target = config.profiles.firstOrNull { it.id == schedule.profileId }?.name
             ?: stringResource(R.string.profile_count, schedule.apps.size)
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.schedule_summary, schedule.start.toString(), schedule.end.toString(), target)) },
-            supportingContent = { Text(schedule.weekdays.sorted().joinToString(" · ") { it.shortName() }) },
-        )
-        Row {
-            TextButton(onClick = { selected = schedule; editing = true }) { Text(stringResource(R.string.edit)) }
-            TextButton(onClick = { removing = schedule }) { Text(stringResource(R.string.delete_item)) }
+        Card {
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                headlineContent = { Text(stringResource(R.string.schedule_summary, schedule.start.toString(), schedule.end.toString(), target)) },
+                supportingContent = { Text(schedule.weekdays.sorted().joinToString(" · ") { it.shortName() }) },
+            )
+            FlowRow(Modifier.padding(horizontal = 8.dp)) {
+                TextButton(onClick = { selected = schedule; editing = true }) { Text(stringResource(R.string.edit_schedule)) }
+                TextButton(onClick = { removing = schedule }) { Text(stringResource(R.string.delete_item)) }
+            }
         }
     }
     if (editing) ScheduleEditor(selected, config.profiles, apps, { editing = false }) { schedule ->
@@ -77,14 +81,15 @@ private fun ScheduleEditor(
                         label = { Text(stringResource(R.string.schedule_end)) }, isError = until == null || from == until)
                 }
                 Text(stringResource(if (from != null && until != null && until < from) R.string.overnight else R.string.schedule_time_hint))
-                DayOfWeek.entries.chunked(4).forEach { group ->
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (day in group) {
-                            FilterChip(day in days, { days = if (day in days) days - day else days + day },
-                                label = { Text(day.shortName()) })
-                        }
+                if (from != null && from == until) Text(stringResource(R.string.same_time), color = MaterialTheme.colorScheme.error)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (day in DayOfWeek.entries) {
+                        FilterChip(day in days, { days = if (day in days) days - day else days + day },
+                            label = { Text(day.shortName()) },
+                            modifier = Modifier.semanticsLabel(day.getDisplayName(TextStyle.FULL, Locale.getDefault())))
                     }
                 }
+                if (days.isEmpty()) Text(stringResource(R.string.choose_days), color = MaterialTheme.colorScheme.error)
                 Box {
                     OutlinedButton(onClick = { targetMenu = true }) {
                         Text(profiles.firstOrNull { it.id == profile }?.name ?: stringResource(R.string.selected_apps))
@@ -100,7 +105,8 @@ private fun ScheduleEditor(
                 if (profile == null) {
                     Text(stringResource(R.string.schedule_apps_note))
                     AppPicker(apps, ids) { id ->
-                        Checkbox(id in ids, { selected -> ids = if (selected) ids + id else ids - id })
+                        Checkbox(id in ids, { selected -> ids = if (selected) ids + id else ids - id },
+                            Modifier.semanticsLabel(stringResource(R.string.select_app, id)))
                     }
                 }
             }

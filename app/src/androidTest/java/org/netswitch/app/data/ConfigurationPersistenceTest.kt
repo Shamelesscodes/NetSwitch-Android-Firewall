@@ -40,13 +40,14 @@ class ConfigurationPersistenceTest {
     @Test fun settingsAndIndependentRulesSurviveStoreRecreation() = runBlocking {
         reopen { preferences, rules ->
             assertEquals(UserSettings(), preferences.settings.first())
+            preferences.completeWelcome()
             preferences.setTheme(ThemeMode.Dark)
             preferences.setRestoreOnBoot(true)
             preferences.setSessionRequested(true)
             rules.update { it.change(setOf("test.wifi"), wifi = false).change(setOf("test.mobile"), mobile = false) }
         }
         reopen { preferences, rules ->
-            assertEquals(UserSettings(ThemeMode.Dark, restoreOnBoot = true, sessionRequested = true), preferences.settings.first())
+            assertEquals(UserSettings(ThemeMode.Dark, restoreOnBoot = true, sessionRequested = true, onboarded = true), preferences.settings.first())
             assertEquals(setOf("test.wifi"), rules.rules.first().deniedOn(DefaultTransport.Wifi))
             assertEquals(setOf("test.mobile"), rules.rules.first().deniedOn(DefaultTransport.Cellular))
             preferences.setSessionRequested(false)
