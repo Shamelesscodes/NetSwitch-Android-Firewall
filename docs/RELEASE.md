@@ -1,10 +1,10 @@
 # Release procedure
 
-**Draft only.** No release, tag, signing key or store submission is created by the build. The owner must approve licensing, signing identity and distribution before publication. See the [readiness report](RELEASE_READINESS.md).
+**Draft only.** No release, tag, signing key or store submission is created by the build. The owner must approve the signing identity and distribution before publishing a signed release. See the [readiness report](RELEASE_READINESS.md).
 
 ## Prepare the source
 
-1. Review the [license recommendation](LICENSING.md), adopt the chosen terms and verify third-party notices. Confirm control of the package ID, signing key custody and private security contact. Decide whether to use a single developer signing identity across channels.
+1. Verify [GPLv3 source availability](LICENSING.md) and third-party notices. Confirm control of the package ID, signing key custody and private security contact. Decide whether to use a single developer signing identity across channels.
 2. Confirm versionName 1.0.0 and versionCode 2 exceed any previously distributed version for this package. Increment the code for every subsequent update. Finalize release notes and version-specific limitations. Verify screenshots against a clean device.
 3. Run the [clean build](BUILD.md) on the reviewed revision. Check the [test matrix](DEVICE_CHECKLIST.md), active tunnel evidence and upgrade behavior. Resolve material findings. Verify that CI succeeded on the exact candidate and record the commit and tool revisions.
 4. Check the unsigned release with Build Tools on PATH. Review manifest exports and permissions against [privacy](../PRIVACY.md). Expect no debug flag or unexpected permissions. Before signing, verification must fail for lack of a signature. Stop if the artifact is corrupt or already signed.
@@ -41,7 +41,7 @@ The CI workflow has read-only contents permission and no signing or upload step.
 
 ## F-Droid assessment
 
-Currently blocked on project licensing. The app has no proprietary runtime SDK, built-in updater, telemetry, remote service or proprietary network dependency identified in this review. This is a preliminary fit assessment. F-Droid makes the inclusion decision.
+NetSwitch is licensed under GPL-3.0-only. F-Droid packaging and build validation remain open. The app has no proprietary runtime SDK, built-in updater, telemetry, remote service or proprietary network dependency identified in this review. This is a preliminary fit assessment. F-Droid makes the inclusion decision.
 
 - Review the [inclusion policy](https://f-droid.org/en/docs/Inclusion_Policy/). Provide current public source, an approved free software license, redistributable artwork and acceptable dependencies from permitted sources. Check build plugins, the wrapper and any prebuilt libraries with F-Droid tooling. Review optional anti-features honestly.
 - Follow the [submission guide](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/). Prepare localized descriptions, changelog, icon and real device screenshots. Submit a packaging request or a metadata merge request in fdroiddata for `org.netswitch.app`. Specify the license, source and issue URLs, source revision, app subdirectory, Gradle build, version name and code, and tag update strategy.

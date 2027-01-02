@@ -1,12 +1,12 @@
 # Contributing to NetSwitch
 
-Start with the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md) and [build guide](docs/BUILD.md). Bug reports, accessibility feedback and redacted device results are welcome. The owner has not selected a project license. Please wait for approved contribution terms before submitting code or assets for redistribution.
+Start with the [roadmap](docs/ROADMAP.md), [architecture](docs/ARCHITECTURE.md) and [build guide](docs/BUILD.md). Bug reports, accessibility feedback and redacted device results are welcome. Submit only code and assets you have the right to contribute under the [project license](LICENSE). Identify third-party materials and their licenses.
 
 ## Report a problem
 
 Search existing issues first. Include Android version, device model, installation source, NetSwitch version, network type, displayed service state, anonymized rules and repeatable steps. Check fresh requests with an allowed control app. Label emulator and physical results separately. Use [private reporting](SECURITY.md) for suspected vulnerabilities.
 
-## Change workflow after license approval
+## Change workflow
 
 1. Branch from the current main branch. Keep changes focused. Discuss new permissions, dependencies or changes to VPN design before implementation.
 2. Keep routing selective. Never establish a VPN with zero successful package additions. Preserve IPv4 and IPv6, cancellation and descriptor cleanup. Keep traffic handling offline and avoid payload logging.

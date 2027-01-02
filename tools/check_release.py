@@ -49,6 +49,9 @@ raw = APK.read_bytes()
 require(b"APK Sig Block 42" not in raw, "Unexpected APK signing block")
 with zipfile.ZipFile(APK) as archive:
     require(archive.testzip() is None, "Bad APK entry")
+    require(archive.read("assets/GPL-3.0.txt").decode().splitlines()
+            == (ROOT / "LICENSE").read_text(encoding="utf-8").splitlines(),
+            "Packaged GPLv3 text differs from the project license")
     for name in archive.namelist():
         require(not name.upper().endswith((".RSA", ".DSA", ".EC", ".SF")), "Signature file present")
         if name.endswith(".dex"):

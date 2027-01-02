@@ -2,7 +2,7 @@
 
 ## 1.0.0 — Unreleased
 
-First public release candidate, Android version code 2. No release date or project license has been approved.
+First public release candidate, Android version code 2. The project uses GPL-3.0-only.
 
 ### Added
 

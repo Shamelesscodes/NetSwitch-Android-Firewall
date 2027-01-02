@@ -1,6 +1,6 @@
 # NetSwitch 1.0.0 release readiness
 
-**Decision on 2 January 2027 — hold public distribution.** Local preparation is complete. A project license, release signing identity and publication approval are outstanding. No release was signed, tagged, uploaded or pushed during M8.
+This report records the M8 candidate and test results. The project now uses [GPL-3.0-only](../LICENSE). See the GitHub release notes for the status, file hash and source revision of any distributed APK.
 
 ## Candidate
 
@@ -41,7 +41,7 @@ Use the [physical matrix](DEVICE_CHECKLIST.md#m7-physical-device-matrix). Check 
 
 ## Decisions and release order
 
-1. Confirm code, assets and naming rights. Approve a [project license](LICENSING.md), copyright and contribution terms. Apache-2.0 is recommended. Verify attribution and private vulnerability reporting.
+1. Verify attribution, [GPLv3 source availability](LICENSING.md) and private vulnerability reporting.
 2. Confirm the package identity, version history and intended distribution channels. Approve the signing key custodian, backup and recovery plan, certificate fingerprint publication and cross-channel update strategy.
 3. Review outstanding tests and risks. Finalize notes and rebuild the approved commit using the [build guide](BUILD.md). Verify hosted CI when authorized. Sign externally and test the signed bytes.
 4. Only after separate approval, tag the exact commit and follow the [GitHub release and F-Droid procedure](RELEASE.md). F-Droid submission requires the license and separate packaging and build review.

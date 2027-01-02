@@ -4,7 +4,7 @@ Choose which Android apps can use Wi-Fi or mobile data. NetSwitch uses Android's
 
 **Android 8.0+ · No root · No remote VPN server · No account or analytics**
 
-**1.0.0 is in preparation.** There is no signed 1.0.0 download yet. The project license awaits owner approval. See the [release-readiness report](docs/RELEASE_READINESS.md).
+See [GitHub Releases](https://github.com/Shamelesscodes/NetSwitch-Android-Firewall/releases) for APK availability and [release readiness](docs/RELEASE_READINESS.md) for verification and open checks.
 
 <p>
   <img src="docs/screenshots/welcome.png" width="30%" alt="Onboarding explains VPN consent and local processing">
@@ -54,4 +54,4 @@ On Windows use `.\gradlew.bat :app:assembleDebug`. Install with `adb install -r 
 
 ## Licensing
 
-The owner has not granted an open-source license for NetSwitch yet. Do not assume permission to redistribute it. The [license comparison](docs/LICENSING.md) is a recommendation only. Third-party components retain their own terms.
+NetSwitch is licensed under the GNU General Public License version 3 only (GPL-3.0-only). You may use, modify and redistribute it under those terms. Third-party components retain their applicable licenses. [Project license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

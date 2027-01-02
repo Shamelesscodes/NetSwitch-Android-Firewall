@@ -1,6 +1,6 @@
 # Third-party notices
 
-These terms concern dependencies only. The [NetSwitch license decision](docs/LICENSING.md) remains with the owner.
+These terms concern dependencies only. NetSwitch itself is licensed under [GPL-3.0-only](LICENSE).
 
 ## Packaged runtime
 

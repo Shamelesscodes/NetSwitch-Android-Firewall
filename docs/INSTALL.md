@@ -1,8 +1,8 @@
 # Installing and updating
 
-**1.0.0 is unpublished.** For testing now, [build from source](BUILD.md). The unsigned release APK cannot be installed directly.
+Use the signed APK if one is listed on GitHub Releases. An unsigned APK is provided for build verification and requires signing before it can be installed. You can also [build from source](BUILD.md).
 
-## Future signed GitHub release
+## Signed GitHub APK
 
 1. Open [NetSwitch releases](https://github.com/Shamelesscodes/NetSwitch-Android-Firewall/releases). Download the signed APK attached to a published version. Avoid mirrors and source archives.
 2. Verify SHA-256 against the release notes with `sha256sum NetSwitch-1.0.0.apk` on Linux, `shasum -a 256 NetSwitch-1.0.0.apk` on macOS or `Get-FileHash .\NetSwitch-1.0.0.apk -Algorithm SHA256` in PowerShell. Check `apksigner verify --verbose --print-certs NetSwitch-1.0.0.apk` against an independently trusted owner certificate fingerprint. Stop on any mismatch.

@@ -1,5 +1,7 @@
 # Decisions
 
+- **Project license** — The owner selected GPL-3.0-only for NetSwitch. Ship the license text in the APK and identify the corresponding source revision with each public download. Preserve the third-party license notices.
+
 - **M8 versioning** — Set versionName to 1.0.0 and increment versionCode from 1 to 2. Retain the package ID and API range. Keep release non-debuggable and unsigned. Keep shrinking off to preserve the tested runtime until separate shrinker verification.
 - **M8 distribution** — Recommend Apache-2.0 for owner review. Keep all project licensing undecided, preserve third-party terms separately and ship the resolved runtime notices as offline assets. Prefer a signed GitHub release after approval, then assess F-Droid signing compatibility. See the [release procedure](RELEASE.md).
 - **M8 automation** — Use a read-only workflow with pinned action commits and an offline release inspection script. Build and inspect locally on the runner. Do not sign releases or upload artifacts. Keep physical checks and connected tests separate from hosted JVM checks.
