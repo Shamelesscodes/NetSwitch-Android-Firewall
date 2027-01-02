@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest an improvement to offline firewall control
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Use fictional examples and omit personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should the feature work?
+      description: Consider consent, offline behavior, permissions and battery use.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

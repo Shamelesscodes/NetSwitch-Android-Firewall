@@ -1,6 +1,29 @@
 # Architecture
 
-## M7 runtime
+## 1.0.0 runtime
+
+One Android application module owns three independent sources of information. DataStore records what the user wants. Android reports the default network and visible installed apps. The service reports what it is actually routing. Only the last of these determines the live block count.
+
+```mermaid
+flowchart TD
+    UI[Compose screens] --> VM[ViewModels]
+    VM --> DB[Local preferences and rules]
+    DB --> Policy[Policy and clock]
+    Network[Default network] --> Plan[Effective denied packages]
+    Policy --> Plan
+    Plan --> Eligible[Resolve unique UIDs]
+    Catalog[Package changes] --> Eligible
+    Eligible -->|None| Idle[Wait or stop without a tunnel]
+    Idle --> Status
+    Eligible -->|Eligible packages| Service[Foreground VPN service]
+    Service --> Tunnel[Per-app IPv4 and IPv6 routes]
+    Tunnel --> Reader[Local discard reader]
+    Service --> Status[Live state]
+    Status --> UI
+    Status --> Controls[Notification and tile]
+```
+
+The diagram shows policy data flow within an authorized session. Stored rules never grant VPN permission. The app does not forward packets to a backend. Unselected applications keep their normal Android network path.
 
 The service rechecks consent at startup and clears restart intent if that check fails. Stop prevents late active-state publication. Entering Waiting invalidates callbacks from the previous reader. A transport lookup failure falls back to Other and later callbacks can retry. When evaluating timers, apply the current policy first, then remove observed expired overrides transactionally. A failed cleanup write leaves the effective policy in place. Absolute wall-clock timers remain sensitive to clock changes before cleanup.
 

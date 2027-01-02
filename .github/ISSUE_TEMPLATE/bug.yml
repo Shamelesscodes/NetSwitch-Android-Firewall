@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible problem with the app
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a potential vulnerability or sensitive bypass, follow [SECURITY.md](https://github.com/Shamelesscodes/NetSwitch-Android-Firewall/blob/main/SECURITY.md) instead. Omit personal information, package inventories, raw logs and traffic.
+  - type: input
+    id: environment
+    attributes:
+      label: NetSwitch version, install source, Android version and device model
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Firewall status, default network and rules
+      description: Include active profiles, timers or schedules, if relevant. Use anonymous app labels.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: Distinguish cached content from a fresh connection.
+    validations:
+      required: true

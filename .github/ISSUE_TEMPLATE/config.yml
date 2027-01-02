@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security reporting instructions
+    url: https://github.com/Shamelesscodes/NetSwitch-Android-Firewall/blob/main/SECURITY.md
+    about: Keep vulnerability details out of public issues.

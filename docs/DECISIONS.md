@@ -1,5 +1,9 @@
 # Decisions
 
+- **M8 versioning** — Set versionName to 1.0.0 and increment versionCode from 1 to 2. Retain the package ID and API range. Keep release non-debuggable and unsigned. Keep shrinking off to preserve the tested runtime until separate shrinker verification.
+- **M8 distribution** — Recommend Apache-2.0 for owner review. Keep all project licensing undecided, preserve third-party terms separately and ship the resolved runtime notices as offline assets. Prefer a signed GitHub release after approval, then assess F-Droid signing compatibility. See the [release procedure](RELEASE.md).
+- **M8 automation** — Use a read-only workflow with pinned action commits and an offline release inspection script. Build and inspect locally on the runner. Do not sign releases or upload artifacts. Keep physical checks and connected tests separate from hosted JVM checks.
+
 - **M7 build security** — Upgrade the wrapper to Gradle 9.9.4 and verify both checksums against the [official release list](https://gradle.org/release-checksums/). Gradle 9.5.0 falls within the affected range for [GHSA-xwqc-3h47-hg64](https://github.com/gradle/gradle/security/advisories/GHSA-xwqc-3h47-hg64).
 - **M7 enforcement** — Bound the wait for a pending route plan during continuous edits. Keep one collector and one pending plan. Remove observed expired overrides from storage to avoid reactivation after clock rollback. Retain the selective discard architecture and document its limits in the [audit](AUDIT.md).
 

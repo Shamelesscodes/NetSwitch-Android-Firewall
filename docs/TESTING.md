@@ -1,5 +1,17 @@
 # Verification
 
+## 1.0.0 release gate
+
+Use [build instructions](BUILD.md) and [release checks](RELEASE.md) on the exact reviewed revision. The [GitHub Actions workflow](../.github/workflows/android.yml) compiles the instrumentation APK, runs JVM tests and both lint variants, and checks the unsigned APK. Connected tests still require Android. Check version code, signing identity and release behavior again after authorized signing. Record unresolved physical cases in the [readiness report](RELEASE_READINESS.md).
+
+If the Gradle connected harness fails during installation on a disposable emulator, install both debug APKs using adb and run the same instrumentation directly. Use a fresh Android profile without a VPN grant and verify the runner reports all cases. A zero adb exit code alone is insufficient.
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w org.netswitch.app.test/androidx.test.runner.AndroidJUnitRunner
+```
+
 ## M7 audit reproduction
 
 Use the [audit](AUDIT.md) and [device matrix](DEVICE_CHECKLIST.md#m7-physical-device-matrix). Run the commands below on a disposable AVD with fresh app data and no existing VPN grant. The unapproved-service case skips if a firewall is running or consent already exists. Check skipped counts in the XML.

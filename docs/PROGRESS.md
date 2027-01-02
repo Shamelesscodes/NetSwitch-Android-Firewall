@@ -1,5 +1,13 @@
 # Progress
 
+## M8 release preparation · 2027-01-02
+
+Prepared version 1.0.0 (code 2) with an unsigned, non-debuggable release configuration. Added a release checker, offline third-party notices and runtime inventory, public documentation, issue forms, read-only CI and real emulator screenshots. See the [release-readiness report](RELEASE_READINESS.md) for output paths, checksum, open checks and owner decisions.
+
+- Clean offline build, both APK variants, instrumentation APK and 37 JVM tests passed. Each lint variant reported zero errors and one offline version notice.
+- All 18 instrumentation tests passed on API 36.1 with zero ignored. A separate cold start showed an app ANR and System UI also hung. The app rendered on restart. Investigate on physical devices before release.
+- Local release inspection, YAML parsing and local Markdown link checks passed. Hosted CI and F-Droid were not run. The release remains unsigned and unpublished. No project license was finalized.
+
 ## M7 engineering audit · 2027-01-01
 
 See the [audit](AUDIT.md) for findings, remediation, emulator measurements and residual risks. The [physical-device matrix](DEVICE_CHECKLIST.md#m7-physical-device-matrix) covers Android API 26–37 and vendor-specific checks. Physical validation remains outstanding.

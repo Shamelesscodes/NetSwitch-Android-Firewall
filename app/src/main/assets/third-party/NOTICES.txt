@@ -1,0 +1,33 @@
+NetSwitch 1.0.0 — third-party runtime notices
+
+These notices apply only to the libraries below. They grant no license to
+NetSwitch itself. See modules.txt for resolved versions and Apache-2.0.txt
+for the Apache License, Version 2.0. Original copyright, attribution and
+embedded license notices remain with their respective owners.
+
+AndroidX including Compose and Material 3
+The Android Open Source Project and contributors
+https://android.googlesource.com/platform/frameworks/support/
+
+ListenableFuture (Guava)
+Google LLC and contributors
+https://github.com/google/guava
+
+Okio
+Square, Inc. and contributors
+https://github.com/square/okio
+
+Kotlin runtime, Kotlin annotations, JetBrains annotations, kotlinx.coroutines
+and kotlinx.serialization
+JetBrains s.r.o. and contributors
+https://github.com/JetBrains/kotlin
+https://github.com/JetBrains/java-annotations
+https://github.com/Kotlin/kotlinx.coroutines
+https://github.com/Kotlin/kotlinx.serialization
+
+JSpecify annotations
+The JSpecify Authors
+https://github.com/jspecify/jspecify
+
+The components listed above are distributed under Apache-2.0.
+No warranty is provided. See the accompanying license for the full terms.

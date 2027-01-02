@@ -1,42 +1,57 @@
 # NetSwitch
 
-NetSwitch is a no-root Android firewall. A local VPN drops packets from selected apps on the device. Other apps use the normal network. There is no remote VPN endpoint, forwarding engine, HTTPS inspection, account, telemetry or app internet permission.
+Choose which Android apps can use Wi-Fi or mobile data. NetSwitch uses Android's local VPN interface to drop packets from selected apps on your device. Other apps keep their normal connection.
 
-## Using NetSwitch
+**Android 8.0+ · No root · No remote VPN server · No account or analytics**
 
-On first launch, read the local VPN explanation and tap **Choose apps**. This opens Home without requesting permission. Revisit the explanation under **Settings → About and privacy**. Android 12 and later use system dynamic colors. Choose System default, Light or Dark under Appearance.
+**1.0.0 is in preparation.** There is no signed 1.0.0 download yet. The project license awaits owner approval. See the [release-readiness report](docs/RELEASE_READINESS.md).
 
-1. Search visible apps by label or package name. Turn off Wi-Fi, mobile data or both for an app. To edit several apps, select them and choose **Edit rules**.
-2. Turn on **Local firewall**. Starting may replace another VPN in the current Android profile. Accept the Android VPN prompt. Notification access makes the ongoing Stop action visible.
-3. Check **Blocked now** for the total number of packages currently routed into the tunnel, independent of search and filters. Check the default network and each app’s routing label. **Currently blocked** means the app is routed into the discard tunnel. Filters describe saved rules. Missing and shared-UID packages are skipped.
-4. Stop with the main switch or notification. If the current network has no eligible blocks, NetSwitch waits without a tunnel and resumes when a rule matches. If there are no existing or future blocks, the service stops.
+<p>
+  <img src="docs/screenshots/welcome.png" width="30%" alt="Onboarding explains VPN consent and local processing">
+  <img src="docs/screenshots/home.png" width="30%" alt="Home showing per-app Wi-Fi and mobile controls with the firewall off">
+  <img src="docs/screenshots/profiles.png" width="30%" alt="Profiles with editable starter groups and the Schedules tab">
+</p>
 
-Use **Profiles** to activate, rename, edit, duplicate or delete a rule set. The four starter profiles are empty so you can pick apps from your own device. Under **Profiles → Schedules**, schedule selected apps or a profile by local time and weekday. If the end is earlier than the start, the schedule ends the following day.
+*Actual 1.0.0 development build on an Android 16 emulator in airplane mode.*
 
-Tap the clock icon beside an app to block or allow both networks for 15 minutes, 30 minutes, one hour or a custom number of minutes. **Profiles** shows running timers and offers **End now**. Add **Local firewall** from Quick Settings to stop the session or start from Home, where Android can request VPN consent.
+## Get started
 
-Schedules and timers work within an enabled firewall session. Android can delay background boundaries. When a timer expires, the rules that apply at that moment take over. [Precedence and timing](docs/ARCHITECTURE.md#profiles-schedules-and-temporary-rules)
+1. Install a [local development build](#build-from-source) or follow the [installation guide](docs/INSTALL.md) when a signed release is available.
+2. Tap **Choose apps**, search for an app and turn off **Wi-Fi**, **Mobile data** or both. Each switch controls permission to connect.
+3. Enable **Local firewall**. Approve Android's VPN request if you are comfortable replacing any existing VPN. Notification permission makes the Stop action visible.
+4. Check **Blocked now** and **Currently blocked** for live routing. Saved rules alone cannot block traffic.
 
-Rules follow Android’s default network for NetSwitch, even when both Wi-Fi and cellular are available. During offline periods or on an unsupported or unknown transport, only rules that block both apply. Selected apps enter a UID-wide discard tunnel that also covers local IP destinations. Apps explicitly using another network may see different results from their saved preference for that transport. Traffic may pass during handover before routes update. Always-on and lockdown are unsupported.
+## Features
 
-Rules persist locally by package ID, including across reinstallation. Settings saves the theme and offers optional firewall restoration after reboot. Restoration requires an enabled session at shutdown, user unlock, existing VPN consent and Android allowing the service to start. Home shows whether protection is active or was interrupted. Android controls notification visibility and VPN consent. [Lifecycle and recovery](docs/ARCHITECTURE.md#local-vpn-lifecycle)
+- Search visible apps by name or package, filter by saved access or system status and edit multiple rules at once.
+- Activate a profile or schedule rules by weekday and local time.
+- Temporarily allow or block an app for 15 minutes, 30 minutes, an hour or a custom duration.
+- Control the firewall from Quick Settings, opt into restoration after reboot and choose light, dark or system appearance.
 
-See the [security and performance audit](docs/AUDIT.md), [test evidence and limitations](docs/PROGRESS.md) and the [physical-device checklist](docs/DEVICE_CHECKLIST.md).
+See the [feature guide](docs/FEATURES.md) for examples, rule priority and recovery.
 
-## Build
+## Before relying on a block
 
-Use JDK 17 or 21, Android SDK Platform 37.0 and Build Tools 36.0.0. Set JAVA_HOME and ANDROID_HOME in your environment, or open this directory in an Android Studio version compatible with AGP 9.3.3. The first build needs internet access for build dependencies.
+Rules follow the default network seen by NetSwitch. An app can use a different interface. Traffic can pass during handovers, VPN replacement or service loss. Existing connections can survive a change. A selected app can also lose local network access. Android limits package visibility and shared UIDs are skipped.
 
-```powershell
-.\gradlew.bat :app:assembleDebug
+Android normally allows one VPN per user. Always-on and lockdown are unsupported. NetSwitch does not hide your IP address or encrypt traffic for you. It has no Android internet permission. Read the [privacy policy](PRIVACY.md), [routing limitations](docs/ARCHITECTURE.md#routing-limitations) and [audit](docs/AUDIT.md).
+
+## Build from source
+
+Install JDK 21, Android SDK Platform 37.0 and Build Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME`, then run the wrapper from the checkout root.
+
+```sh
+./gradlew :app:assembleDebug
 ```
 
-On macOS or Linux use `./gradlew :app:assembleDebug`. Find the debug APK at `app/build/outputs/apk/debug/app-debug.apk`. Minimum Android version is 8.0 (API 26).
+On Windows use `.\gradlew.bat :app:assembleDebug`. Install with `adb install -r app/build/outputs/apk/debug/app-debug.apk` on a dedicated test device. See [full build instructions](docs/BUILD.md) for setup, checks and unsigned builds.
 
-The [version catalog](gradle/libs.versions.toml) pins plugin and library versions. The Compose BOM coordinates Material 3 and Compose test dependencies. Repository declarations live in settings.gradle.kts.
+## Project resources
 
-Read the [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [roadmap](docs/ROADMAP.md), [testing guide](docs/TESTING.md) and [progress](docs/PROGRESS.md).
+[Architecture](docs/ARCHITECTURE.md) · [Testing](docs/TESTING.md) · [Device matrix](docs/DEVICE_CHECKLIST.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+
+[Contributing](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [Release procedure](docs/RELEASE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Licensing
 
-An open-source release is planned. The owner has yet to select a project license. No distribution license is granted by this scaffold.
+The owner has not granted an open-source license for NetSwitch yet. Do not assume permission to redistribute it. The [license comparison](docs/LICENSING.md) is a recommendation only. Third-party components retain their own terms.

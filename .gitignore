@@ -8,6 +8,12 @@ local.properties
 *.keystore
 *.p12
 *.pem
+*.key
+*.pfx
+*.pk8
+*.store
+key.properties
+signing/
 keystore.properties
 signing.properties
 .env

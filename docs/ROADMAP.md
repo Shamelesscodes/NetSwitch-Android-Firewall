@@ -10,6 +10,6 @@
 | M5 | Editable profiles, weekly schedules, per-app timers and Quick Settings controls |
 | M6 | Onboarding, accessible responsive layouts, status and rule controls, dynamic themes and privacy information |
 | M7 | [Engineering audit](AUDIT.md), regression coverage and [physical-device verification matrix](DEVICE_CHECKLIST.md#m7-physical-device-matrix) |
-| M8 | Finalize licensing, reproducible release process, signing and distribution documentation |
+| M8 | [Prepare 1.0.0](RELEASE_READINESS.md), compare licensing choices and document building, signing and distribution. Owner approval and publication are separate |
 
 Each stage requires separate assignment. See [progress](PROGRESS.md) for verification status.
