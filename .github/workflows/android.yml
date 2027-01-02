@@ -27,7 +27,22 @@ jobs:
       - name: Verify Gradle wrapper
         run: echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c -
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+        shell: bash
+        run: |
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            for candidate in "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+              if [[ -x "$candidate" ]]; then
+                sdkmanager="$candidate"
+                break
+              fi
+            done
+          fi
+          if [[ ! -x "$sdkmanager" ]]; then
+            echo "::error::Android SDK Command-Line Tools are missing from $ANDROID_HOME"
+            exit 1
+          fi
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
       - name: Build, run JVM tests and lint both variants
         run: ./gradlew --no-daemon build test lintDebug lintRelease assembleDebugAndroidTest
       - name: Inspect unsigned release
